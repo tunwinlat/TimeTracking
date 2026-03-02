@@ -592,12 +592,42 @@ export async function syncTaskToCraft(
 
     const dateFolderId = dateFolderResult.folderId
 
+    // Build content with timezone info
+    const endTime = task.endedAt ? formatTime(task.endedAt, timeZone) : formatTime(new Date(), timeZone)
+    const duration = formatDuration(task.totalDuration)
+    const tzInfo = formatTimezoneInfo(timeZone)
+
+    let content = `# ${task.title}\n\n`
+    content += `**Date:** ${formatDate(task.startedAt, timeZone)}\n`
+    content += `**Started:** ${formatTime(task.startedAt, timeZone)}\n`
+    content += `**Ended:** ${endTime}\n`
+    content += `**Duration:** ${duration}\n`
+    if (tzInfo) {
+      content += `**Timezone:** ${tzInfo}\n`
+    }
+    content += `\n`
+
+    if (task.notes) {
+      content += `**Notes:**\n${task.notes}\n\n`
+    }
+
+    // In update mode: delete the existing document and create a new one
+    // This ensures clean replacement without duplicates
+    if (updateMode && existingDocId) {
+      try {
+        await deleteCraftDocument(apiUrl, apiKey, existingDocId)
+      } catch (error) {
+        console.warn('Failed to delete existing document:', error)
+        // Continue to create new document anyway
+      }
+    }
+
     // Find existing document or create new one
     let document: CraftDocument | undefined
     let isNewDocument = false
 
-    if (existingDocId) {
-      // Use existing document
+    if (!updateMode && existingDocId) {
+      // Use existing document (normal mode - not updating)
       document = { id: existingDocId, title: task.title }
     } else {
       // Search for existing document with same title
@@ -621,46 +651,9 @@ export async function syncTaskToCraft(
       }
     }
 
-    // Build content with timezone info
-    const endTime = task.endedAt ? formatTime(task.endedAt, timeZone) : formatTime(new Date(), timeZone)
-    const duration = formatDuration(task.totalDuration)
-    const tzInfo = formatTimezoneInfo(timeZone)
-
-    let content = `# ${task.title}\n\n`
-    content += `**Date:** ${formatDate(task.startedAt, timeZone)}\n`
-    content += `**Started:** ${formatTime(task.startedAt, timeZone)}\n`
-    content += `**Ended:** ${endTime}\n`
-    content += `**Duration:** ${duration}\n`
-    if (tzInfo) {
-      content += `**Timezone:** ${tzInfo}\n`
-    }
-    content += `\n`
-
-    if (task.notes) {
-      content += `**Notes:**\n${task.notes}\n\n`
-    }
-
-    // In update mode, we replace the entire content (don't append)
-    // In normal mode (new completion), we append to existing content for multi-session tasks
+    // In normal mode (not update), append to existing content for multi-session tasks
     if (!isNewDocument && existingContent && !updateMode) {
-      // This is a multi-session task (same task completed multiple times)
-      // Append new session info
       content = existingContent + '\n---\n\n' + content
-    }
-    // In updateMode, we just use the new content (replace entirely)
-
-    // In update mode, try to delete existing blocks first, then insert fresh content
-    if (updateMode && existingBlockIds && existingBlockIds.length > 0) {
-      try {
-        // Delete all existing blocks
-        await craftApiRequest(apiUrl, apiKey, '/blocks', {
-          method: 'DELETE',
-          body: JSON.stringify({ blockIds: existingBlockIds }),
-        })
-      } catch (error) {
-        console.warn('Failed to delete existing blocks:', error)
-        // Continue anyway - we'll try to insert which might overwrite
-      }
     }
 
     // Insert content
@@ -668,8 +661,7 @@ export async function syncTaskToCraft(
       apiUrl,
       apiKey,
       document.id,
-      content,
-      undefined // Don't pass block IDs for deletion since we already tried above
+      content
     )
 
     if (!insertResult.success) {
