@@ -127,6 +127,8 @@ export default function HomePage() {
     try {
       const response = await fetch(`/api/tasks/${currentTask.id}/complete`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       })
       if (!response.ok) {
         const errorData = await response.json()
@@ -161,6 +163,8 @@ export default function HomePage() {
     try {
       const response = await fetch('/api/days', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       })
       if (!response.ok) throw new Error('Failed to complete day')
       const data = await response.json()
@@ -191,6 +195,8 @@ export default function HomePage() {
       toast.info('Retrying Craft sync...')
       const response = await fetch(`/api/tasks/${taskId}/sync-craft`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       })
       
       if (!response.ok) {

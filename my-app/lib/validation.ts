@@ -31,6 +31,7 @@ export const updateTaskSchema = z.object({
   title: z.string().min(1).optional(),
   notes: z.string().optional(),
   startedAt: z.string().datetime().optional(),
+  endedAt: z.string().datetime().optional(),
   totalDuration: z.number().int().min(0).optional(),
   pauseOnSwitch: z.boolean().optional(),
 })

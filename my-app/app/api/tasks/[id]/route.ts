@@ -119,6 +119,7 @@ export async function PATCH(
     if (result.data.title !== undefined) updateData.title = result.data.title
     if (result.data.notes !== undefined) updateData.notes = result.data.notes
     if (result.data.startedAt !== undefined) updateData.startedAt = new Date(result.data.startedAt)
+    if (result.data.endedAt !== undefined) updateData.endedAt = new Date(result.data.endedAt)
     if (result.data.totalDuration !== undefined) updateData.totalDuration = result.data.totalDuration
     if (result.data.pauseOnSwitch !== undefined) updateData.pauseOnSwitch = result.data.pauseOnSwitch
 

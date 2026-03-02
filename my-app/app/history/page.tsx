@@ -405,25 +405,29 @@ function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => 
 
       if (!response.ok) throw new Error('Failed to update task')
 
-      if (task.craftDocUrl) {
-        try {
-          const syncResponse = await fetch(`/api/tasks/${task.id}/sync-craft`, {
-            method: 'POST',
-          })
-          if (syncResponse.ok) {
-            toast.success('Task updated and synced to Craft')
-          } else {
-            toast.success('Task updated (Craft sync failed)')
-          }
-        } catch {
-          toast.success('Task updated (Craft sync failed)')
-        }
-      } else {
-        toast.success('Task updated successfully')
-      }
-
+      toast.success('Task updated successfully')
       setIsEditing(false)
       onUpdate()
+
+      // Trigger Craft sync in background (don't wait)
+      if (task.craftDocUrl) {
+        fetch(`/api/tasks/${task.id}/sync-craft`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            updateMode: true, // Signal that this is an update, not a new completion
+          }),
+        }).then(syncResponse => {
+          if (syncResponse.ok) {
+            toast.success('Synced to Craft')
+          } else {
+            toast.error('Craft sync failed')
+          }
+        }).catch(() => {
+          toast.error('Craft sync failed')
+        })
+      }
     } catch (error) {
       toast.error('Failed to update task')
     } finally {

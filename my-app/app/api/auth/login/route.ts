@@ -51,10 +51,20 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    // Check if request is coming through HTTPS (including via proxy)
+    const forwardedProto = request.headers.get('x-forwarded-proto')
+    const forwardedHost = request.headers.get('x-forwarded-host')
+    const isHttps = forwardedProto === 'https' || request.url.startsWith('https://')
+    
+    // For HTTPS or proxied HTTPS, we need sameSite='none' and secure=true
+    // For HTTP, we use sameSite='lax' and secure=false
+    const useSecure = isHttps
+    const sameSite = useSecure ? 'none' as const : 'lax' as const
+    
     response.cookies.set('session-token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      secure: useSecure,
+      sameSite: sameSite,
       maxAge: 60 * 60 * 24 * 7, // 7 days
       path: '/',
     })

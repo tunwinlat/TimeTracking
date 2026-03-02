@@ -13,7 +13,7 @@ export default function LoginPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [needsSetup, setNeedsSetup] = useState(false)
+  const [isCheckingSetup, setIsCheckingSetup] = useState(true)
   const router = useRouter()
   const { login } = useAuth()
 
@@ -23,9 +23,13 @@ export default function LoginPage() {
       .then(res => res.json())
       .then(data => {
         if (data.needsSetup) {
-          setNeedsSetup(true)
           router.push('/setup')
+        } else {
+          setIsCheckingSetup(false)
         }
+      })
+      .catch(() => {
+        setIsCheckingSetup(false)
       })
   }, [router])
 
@@ -44,8 +48,12 @@ export default function LoginPage() {
     }
   }
 
-  if (needsSetup) {
-    return null // Will redirect to setup
+  if (isCheckingSetup) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
+        <div className="text-lg">Loading...</div>
+      </div>
+    )
   }
 
   return (

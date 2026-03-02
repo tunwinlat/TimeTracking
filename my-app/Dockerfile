@@ -34,7 +34,7 @@ COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/node_modules ./node_modules
 
 # Create directory for SQLite database
 RUN mkdir -p /app/data
@@ -47,5 +47,5 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV DATABASE_URL="file:/app/data/dev.db"
 
-# Start the application
-CMD ["node", "server.js"]
+# Start the application with migrations
+CMD ["sh", "-c", "echo 'Running database migrations...' && ./node_modules/.bin/prisma migrate deploy && echo 'Starting application...' && node server.js"]

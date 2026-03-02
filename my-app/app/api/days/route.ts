@@ -66,6 +66,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Get timezone from request body (sent by client)
+    let timeZone: string | undefined
+    try {
+      const body = await request.json()
+      timeZone = body.timeZone
+    } catch {
+      // No body or invalid JSON, continue without timezone
+    }
+
     const now = new Date()
 
     // Get all active tasks for the user
@@ -142,7 +151,8 @@ export async function POST(request: NextRequest) {
         craftConfig.apiKey,
         craftConfig.folderId,
         tasksToSync,
-        now
+        now,
+        timeZone
       )
     }
 
@@ -177,19 +187,22 @@ async function syncTasksToCraftBackground(
   apiKey: string,
   folderId: string,
   tasksToSync: Array<{ task: any; finalDuration: number }>,
-  endedAt: Date
+  endedAt: Date,
+  timeZone?: string
 ) {
   try {
     const { syncTaskToCraft, getDocumentContent } = await import('@/lib/craft')
 
     for (const { task, finalDuration } of tasksToSync) {
       try {
-        // Get existing content if document exists
+        // Get existing content and block IDs if document exists
         let existingContent = ''
+        let existingBlockIds: string[] | undefined
         if (task.craftDocId) {
           const contentResult = await getDocumentContent(apiUrl, apiKey, task.craftDocId)
           if (contentResult.success) {
             existingContent = contentResult.content || ''
+            existingBlockIds = contentResult.blockIds
           }
         }
 
@@ -203,7 +216,10 @@ async function syncTasksToCraftBackground(
             endedAt,
           },
           task.craftDocId || undefined,
-          existingContent
+          existingContent,
+          timeZone,
+          false, // updateMode = false for new completions
+          existingBlockIds
         )
 
         // Update task with sync result

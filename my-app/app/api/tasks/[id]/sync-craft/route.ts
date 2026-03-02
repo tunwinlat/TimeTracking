@@ -58,14 +58,26 @@ export async function POST(
       )
     }
 
+    // Get timezone and update mode from request body (sent by client)
+    let timeZone: string | undefined
+    let updateMode = false
+    try {
+      const body = await request.json()
+      timeZone = body.timeZone
+      updateMode = body.updateMode === true
+    } catch {
+      // No body or invalid JSON, continue without timezone
+    }
+
     // Update status to pending while syncing
     await prisma.task.update({
       where: { id: taskId },
       data: { craftSyncStatus: 'pending' },
     })
 
-    // Get existing content if document exists
+    // Get existing content and block IDs if document exists
     let existingContent = ''
+    let existingBlockIds: string[] | undefined
     if (task.craftDocId) {
       const contentResult = await getDocumentContent(
         craftConfig.apiUrl,
@@ -74,6 +86,7 @@ export async function POST(
       )
       if (contentResult.success) {
         existingContent = contentResult.content || ''
+        existingBlockIds = contentResult.blockIds
       }
     }
 
@@ -84,7 +97,10 @@ export async function POST(
       craftConfig.folderId,
       task,
       task.craftDocId || undefined,
-      existingContent
+      existingContent,
+      timeZone,
+      updateMode,
+      existingBlockIds
     )
 
     if (craftResult.success) {

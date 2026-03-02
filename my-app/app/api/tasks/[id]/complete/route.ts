@@ -49,6 +49,15 @@ export async function POST(
       )
     }
 
+    // Get timezone from request body (sent by client)
+    let timeZone: string | undefined
+    try {
+      const body = await request.json()
+      timeZone = body.timeZone
+    } catch {
+      // No body or invalid JSON, continue without timezone
+    }
+
     const now = new Date()
     let finalDuration = task.totalDuration
 
@@ -86,7 +95,8 @@ export async function POST(
           status: 'COMPLETED',
           totalDuration: finalDuration,
           endedAt: now,
-        }
+        },
+        timeZone
       )
     }
 
@@ -109,17 +119,20 @@ async function syncTaskToCraftBackground(
   apiUrl: string,
   apiKey: string,
   folderId: string,
-  task: any
+  task: any,
+  timeZone?: string
 ) {
   try {
     const { syncTaskToCraft, getDocumentContent } = await import('@/lib/craft')
     
-    // Get existing content if document exists
+    // Get existing content and block IDs if document exists
     let existingContent = ''
+    let existingBlockIds: string[] | undefined
     if (task.craftDocId) {
       const contentResult = await getDocumentContent(apiUrl, apiKey, task.craftDocId)
       if (contentResult.success) {
         existingContent = contentResult.content || ''
+        existingBlockIds = contentResult.blockIds
       }
     }
 
@@ -129,7 +142,10 @@ async function syncTaskToCraftBackground(
       folderId,
       task,
       task.craftDocId || undefined,
-      existingContent
+      existingContent,
+      timeZone,
+      false, // updateMode = false for new completions
+      existingBlockIds
     )
 
     // Update task with sync result
