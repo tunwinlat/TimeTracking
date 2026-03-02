@@ -45,7 +45,11 @@ export async function GET(request: NextRequest) {
 // Create a new task
 export async function POST(request: NextRequest) {
   try {
+    console.log('POST /api/tasks - Starting request processing')
+    
     const token = request.cookies.get('session-token')?.value
+    console.log('Token present:', !!token)
+    
     if (!token) {
       return NextResponse.json(
         { error: 'Not authenticated' },
@@ -54,6 +58,8 @@ export async function POST(request: NextRequest) {
     }
 
     const user = await validateSession(token)
+    console.log('User validated:', !!user)
+    
     if (!user) {
       return NextResponse.json(
         { error: 'Invalid session' },
@@ -62,7 +68,10 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
+    console.log('Request body:', body)
+    
     const result = taskSchema.safeParse(body)
+    console.log('Validation result:', result.success)
 
     if (!result.success) {
       return NextResponse.json(
@@ -126,6 +135,7 @@ export async function POST(request: NextRequest) {
     const now = new Date()
 
     // Create new task
+    console.log('Creating task for user:', user.id)
     const task = await prisma.task.create({
       data: {
         userId: user.id,
@@ -137,6 +147,7 @@ export async function POST(request: NextRequest) {
         pauseOnSwitch: true, // Default to pause on switch
       },
     })
+    console.log('Task created:', task.id)
 
     return NextResponse.json({ task })
   } catch (error) {
