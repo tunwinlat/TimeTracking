@@ -64,5 +64,9 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV DATABASE_URL="file:/app/data/dev.db"
 
-# Start the application with migrations
-CMD ["sh", "-c", "echo 'Running database migrations...' && ./node_modules/.bin/prisma migrate deploy && echo 'Starting application...' && node server.js"]
+# Copy entrypoint script
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh
+
+# Start the application with entrypoint
+CMD ["./docker-entrypoint.sh"]
