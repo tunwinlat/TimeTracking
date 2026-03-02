@@ -9,6 +9,27 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
 
+// Clock icon component for the logo
+function ClockLogo({ className }: { className?: string }) {
+  return (
+    <svg 
+      viewBox="0 0 32 32" 
+      fill="none" 
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <circle cx="16" cy="16" r="12" stroke="currentColor" strokeWidth="2.5" fill="none"/>
+      <circle cx="16" cy="16" r="2.5" fill="currentColor"/>
+      <line x1="16" y1="16" x2="16" y2="7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="16" y1="16" x2="23" y2="16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.7"/>
+      <line x1="16" y1="4" x2="16" y2="5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <line x1="16" y1="26.5" x2="16" y2="28" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <line x1="4" y1="16" x2="5.5" y2="16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      <line x1="26.5" y1="16" x2="28" y2="16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  )
+}
+
 export default function LoginPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -59,8 +80,13 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
       <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Time Tracking App</CardTitle>
+        <CardHeader className="text-center">
+          <div className="flex justify-center mb-4">
+            <div className="p-3 rounded-xl bg-sky-500/10 text-sky-500">
+              <ClockLogo className="w-10 h-10" />
+            </div>
+          </div>
+          <CardTitle className="text-2xl">Time Tracker</CardTitle>
           <CardDescription>Sign in to track your work time</CardDescription>
         </CardHeader>
         <CardContent>
