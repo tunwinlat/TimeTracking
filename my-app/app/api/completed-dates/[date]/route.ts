@@ -27,19 +27,20 @@ export async function DELETE(
 
     const { date: dateStr } = await params
 
+    // Get timezone from query parameter
+    const { searchParams } = new URL(request.url)
+    const timeZone = searchParams.get('tz') || undefined
+
     // Get user with craft config
     const userWithConfig = await prisma.user.findUnique({
       where: { id: user.id },
       include: { craftConfig: true },
     })
 
-    // Find all completed tasks for this date
-    const startOfDay = new Date(dateStr)
-    startOfDay.setHours(0, 0, 0, 0)
-    
-    const endOfDay = new Date(dateStr)
-    endOfDay.setHours(23, 59, 59, 999)
+    // Calculate start and end of the day in the user's timezone
+    const { startOfDay, endOfDay } = getDayBounds(dateStr, timeZone)
 
+    // Find all completed tasks for this date (in user's timezone)
     const tasks = await prisma.task.findMany({
       where: {
         userId: user.id,
@@ -118,4 +119,46 @@ export async function DELETE(
       { status: 500 }
     )
   }
+}
+
+// Calculate the start and end of a day in a given timezone
+function getDayBounds(dateStr: string, timeZone?: string): { startOfDay: Date; endOfDay: Date } {
+  if (!timeZone) {
+    // Fallback to UTC behavior
+    const startOfDay = new Date(dateStr)
+    startOfDay.setHours(0, 0, 0, 0)
+    
+    const endOfDay = new Date(dateStr)
+    endOfDay.setHours(23, 59, 59, 999)
+    
+    return { startOfDay, endOfDay }
+  }
+
+  // Parse the date string (YYYY-MM-DD)
+  const [year, month, day] = dateStr.split('-').map(Number)
+  
+  // Create a date object for midnight in the target timezone
+  // We use a string format that will be interpreted correctly
+  const startOfDayStr = `${dateStr}T00:00:00`
+  const endOfDayStr = `${dateStr}T23:59:59.999`
+  
+  // Create dates and adjust for timezone
+  const startOfDay = new Date(startOfDayStr)
+  const endOfDay = new Date(endOfDayStr)
+  
+  // Adjust for timezone offset
+  // Get the timezone offset in minutes
+  const getTimezoneOffset = (date: Date, tz: string): number => {
+    const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }))
+    const tzDate = new Date(date.toLocaleString('en-US', { timeZone: tz }))
+    return (utcDate.getTime() - tzDate.getTime()) / (1000 * 60)
+  }
+  
+  const offsetMinutes = getTimezoneOffset(startOfDay, timeZone)
+  
+  // Adjust the dates by the offset to get UTC equivalents of local midnight and 23:59:59
+  startOfDay.setMinutes(startOfDay.getMinutes() + offsetMinutes)
+  endOfDay.setMinutes(endOfDay.getMinutes() + offsetMinutes)
+  
+  return { startOfDay, endOfDay }
 }

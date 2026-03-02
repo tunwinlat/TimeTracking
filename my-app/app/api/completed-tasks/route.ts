@@ -21,6 +21,10 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Get timezone from query parameter (e.g., ?tz=America/Los_Angeles)
+    const { searchParams } = new URL(request.url)
+    const timeZone = searchParams.get('tz') || undefined
+
     // Get all completed tasks
     const tasks = await prisma.task.findMany({
       where: {
@@ -32,13 +36,11 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    // Group tasks by date
+    // Group tasks by date (in user's timezone if provided, otherwise UTC)
     const groupedTasks: { [date: string]: typeof tasks } = {}
     
     for (const task of tasks) {
-      const dateKey = task.endedAt 
-        ? task.endedAt.toISOString().split('T')[0]
-        : task.startedAt.toISOString().split('T')[0]
+      const dateKey = getLocalDateKey(task.endedAt || task.startedAt, timeZone)
       
       if (!groupedTasks[dateKey]) {
         groupedTasks[dateKey] = []
@@ -61,4 +63,24 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     )
   }
+}
+
+// Get date key in YYYY-MM-DD format for a given date and timezone
+function getLocalDateKey(date: Date, timeZone?: string): string {
+  if (timeZone) {
+    // Format date in the user's timezone
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone,
+    })
+    const parts = formatter.formatToParts(date)
+    const year = parts.find(p => p.type === 'year')?.value
+    const month = parts.find(p => p.type === 'month')?.value
+    const day = parts.find(p => p.type === 'day')?.value
+    return `${year}-${month}-${day}`
+  }
+  // Fallback to UTC date
+  return date.toISOString().split('T')[0]
 }

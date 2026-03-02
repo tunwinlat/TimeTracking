@@ -101,9 +101,12 @@ Tasks will be synced to Craft.do as documents organized by date. Each document i
 
 ## Version History
 
+### v1.1.0
+- Fixed Craft sync: delete and recreate document on update to prevent duplicates
+
 ### v1.0.9
 - Fixed time editing in history (start/end times now save correctly)
-- Fixed Craft sync to properly replace content on updates (no more duplicates)
+- Fixed Craft sync to properly replace content on updates
 - Improved timezone handling for Craft documents
 
 ### v1.0.8

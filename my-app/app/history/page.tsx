@@ -64,9 +64,11 @@ export default function HistoryPage() {
     fetchDays()
   }, [])
 
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
   const fetchDays = async () => {
     try {
-      const response = await fetch('/api/completed-tasks')
+      const response = await fetch(`/api/completed-tasks?tz=${encodeURIComponent(timeZone)}`)
       if (!response.ok) throw new Error('Failed to fetch completed tasks')
       const data = await response.json()
       // Sort by date descending (newest first)
@@ -81,15 +83,29 @@ export default function HistoryPage() {
     }
   }
 
+  // Parse YYYY-MM-DD string to local date parts
+  const parseLocalDate = (dateStr: string): { year: string; month: string; day: string } => {
+    const [year, month, day] = dateStr.split('-')
+    return { year, month, day }
+  }
+
+  // Format YYYY-MM-DD string to display format (e.g., "Mar 2, 2026")
+  const formatLocalDate = (dateStr: string): string => {
+    const { year, month, day } = parseLocalDate(dateStr)
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const monthName = monthNames[parseInt(month, 10) - 1]
+    return `${monthName} ${parseInt(day, 10)}, ${year}`
+  }
+
   // Get unique years and months from data
   const { years, months } = useMemo(() => {
     const yearSet = new Set<string>()
     const monthSet = new Set<string>()
     
     days.forEach(day => {
-      const date = new Date(day.date)
-      yearSet.add(date.getFullYear().toString())
-      monthSet.add((date.getMonth() + 1).toString().padStart(2, '0'))
+      const { year, month } = parseLocalDate(day.date)
+      yearSet.add(year)
+      monthSet.add(month)
     })
     
     return {
@@ -101,14 +117,11 @@ export default function HistoryPage() {
   // Filter days
   const filteredDays = useMemo(() => {
     return days.filter(day => {
-      const date = new Date(day.date)
-      const year = date.getFullYear().toString()
-      const month = (date.getMonth() + 1).toString().padStart(2, '0')
-      const dayStr = date.getDate().toString().padStart(2, '0')
+      const { year, month, day: dayStr } = parseLocalDate(day.date)
       
       if (yearFilter && year !== yearFilter) return false
       if (monthFilter && month !== monthFilter) return false
-      if (dateFilter && dayStr !== dateFilter) return false
+      if (dateFilter && dayStr !== dateFilter.padStart(2, '0')) return false
       
       return true
     })
@@ -144,7 +157,7 @@ export default function HistoryPage() {
     
     setIsDeleting(true)
     try {
-      const response = await fetch(`/api/completed-dates/${deleteDate}`, {
+      const response = await fetch(`/api/completed-dates/${deleteDate}?tz=${encodeURIComponent(timeZone)}`, {
         method: 'DELETE',
       })
       
@@ -278,7 +291,7 @@ export default function HistoryPage() {
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2 text-lg">
                       <Calendar className="w-5 h-5 text-slate-400" />
-                      {formatDate(new Date(day.date))}
+                      {formatLocalDate(day.date)}
                     </CardTitle>
                     <div className="flex items-center gap-2">
                       <span className="text-sm text-slate-500 dark:text-slate-400">
@@ -362,7 +375,7 @@ export default function HistoryPage() {
           <DialogHeader>
             <DialogTitle>Delete Date</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete all tasks for {deleteDate ? formatDate(new Date(deleteDate)) : ''}? 
+              Are you sure you want to delete all tasks for {deleteDate ? formatLocalDate(deleteDate) : ''}? 
               This will also delete the folder from Craft if synced.
               This action cannot be undone.
             </DialogDescription>
