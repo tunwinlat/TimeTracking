@@ -7,9 +7,14 @@ import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Play, Pause, Clock, Calendar } from 'lucide-react'
+import { Play, Pause, Clock, Calendar, Type } from 'lucide-react'
 import { formatDuration, formatTime } from '@/lib/time-utils'
 import { toast } from 'sonner'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 interface Task {
   id: string
@@ -26,6 +31,15 @@ interface TaskTimerProps {
   onPauseToggle: () => void
   onPauseOnSwitchChange: (pauseOnSwitch: boolean) => void
   onAdjustTime: () => void
+}
+
+// Smart title formatting: break at natural points
+function formatTitle(title: string): { display: string; isLong: boolean } {
+  const maxSingleLine = 40
+  if (title.length <= maxSingleLine) {
+    return { display: title, isLong: false }
+  }
+  return { display: title, isLong: true }
 }
 
 export function TaskTimer({
@@ -84,16 +98,47 @@ export function TaskTimer({
     setDurationDelta((prev) => prev + minutes * 60)
   }
 
+  const { display: formattedTitle, isLong } = formatTitle(task.title)
+  const titleWords = formattedTitle.split(' ')
+  
+  // For very long titles, show first few words and last few words
+  const renderTitle = () => {
+    if (!isLong) {
+      return <span className="truncate">{task.title}</span>
+    }
+    
+    // Multi-line title for long text
+    return (
+      <Tooltip delayDuration={200}>
+        <TooltipTrigger asChild>
+          <div className="flex flex-col items-start min-w-0 flex-1 mr-4">
+            <span className="text-base font-semibold leading-tight line-clamp-2 break-words">
+              {task.title}
+            </span>
+          </div>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="max-w-md">
+          <p className="text-sm">{task.title}</p>
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
   return (
     <>
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <span className="truncate">{task.title}</span>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-start justify-between gap-2">
+            {isLong ? (
+              renderTitle()
+            ) : (
+              <span className="truncate flex-1 mr-4 text-lg">{task.title}</span>
+            )}
             <Button
               variant={task.isRunning ? 'outline' : 'default'}
               size="sm"
               onClick={onPauseToggle}
+              className="flex-shrink-0"
             >
               {task.isRunning ? (
                 <>
@@ -112,17 +157,24 @@ export function TaskTimer({
         <CardContent className="space-y-6">
           {/* Timer Display */}
           <div className="text-center">
-            <div className="text-6xl font-mono font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-6xl font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums tracking-tight">
               {formatDuration(displayDuration)}
             </div>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-              {task.isRunning ? 'Timer running' : 'Timer paused'}
+              {task.isRunning ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                  Timer running
+                </span>
+              ) : (
+                'Timer paused'
+              )}
             </p>
           </div>
 
           {/* Start Time */}
           <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-            <Calendar className="w-4 h-4" />
+            <Calendar className="w-4 h-4 flex-shrink-0" />
             <span>Started at: {formatTime(new Date(task.startedAt))}</span>
           </div>
 
@@ -148,10 +200,22 @@ export function TaskTimer({
 
       {/* Adjust Time Dialog */}
       <Dialog open={isAdjustOpen} onOpenChange={setIsAdjustOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Adjust Time</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Clock className="w-5 h-5" />
+              Adjust Time
+            </DialogTitle>
           </DialogHeader>
+          
+          {/* Show full task title in dialog */}
+          <div className="bg-slate-50 dark:bg-slate-800 rounded-lg p-3 mb-2">
+            <div className="flex items-start gap-2">
+              <Type className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+              <p className="text-sm text-slate-700 dark:text-slate-300 break-words">{task.title}</p>
+            </div>
+          </div>
+
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>Change Start Time</Label>
@@ -170,7 +234,7 @@ export function TaskTimer({
                 <Button type="button" variant="outline" size="sm" onClick={() => addTime(-10)}>
                   -10m
                 </Button>
-                <span className="flex-1 text-center font-mono">
+                <span className="flex-1 text-center font-mono text-lg font-semibold">
                   {durationDelta >= 0 ? '+' : ''}{formatDuration(Math.abs(durationDelta))}
                 </span>
                 <Button type="button" variant="outline" size="sm" onClick={() => addTime(10)}>

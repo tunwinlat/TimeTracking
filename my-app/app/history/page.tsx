@@ -21,7 +21,12 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { ArrowLeft, Calendar, Clock, FileText, Save, ExternalLink, Trash2, FolderOpen, ChevronDown, ChevronUp, Filter } from 'lucide-react'
+import { ArrowLeft, Calendar, Clock, FileText, Save, ExternalLink, Trash2, FolderOpen, ChevronDown, ChevronUp, Filter, Type } from 'lucide-react'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { formatDate, formatDuration, formatTime } from '@/lib/time-utils'
 import { toast } from 'sonner'
 
@@ -396,6 +401,7 @@ export default function HistoryPage() {
 
 function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => void; onDelete: () => void }) {
   const [isEditing, setIsEditing] = useState(false)
+  const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
   const [totalDuration, setTotalDuration] = useState(task.totalDuration)
   const [startedAt, setStartedAt] = useState(task.startedAt)
@@ -409,6 +415,7 @@ function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => 
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          title: title.trim(),
           notes,
           totalDuration,
           startedAt,
@@ -455,9 +462,20 @@ function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => 
 
   return (
     <div className="border rounded-lg p-4 bg-slate-50 dark:bg-slate-800 dark:border-slate-700">
-      <div className="flex items-start justify-between mb-2">
-        <h3 className="font-medium">{task.title}</h3>
-        <div className="flex items-center gap-2">
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <h3 className="font-medium text-base break-words line-clamp-2 flex-1 min-w-0 cursor-help">
+              {task.title}
+            </h3>
+          </TooltipTrigger>
+          {task.title.length > 60 && (
+            <TooltipContent side="top" className="max-w-md">
+              <p>{task.title}</p>
+            </TooltipContent>
+          )}
+        </Tooltip>
+        <div className="flex items-center gap-2 flex-shrink-0">
           {task.craftDocUrl && (
             <Button
               variant="outline"
@@ -488,6 +506,20 @@ function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => 
 
       {isEditing ? (
         <div className="space-y-3">
+          <div>
+            <label className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <Type className="w-3 h-3" />
+              Title
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full mt-1 p-2 border rounded text-sm dark:bg-slate-900 dark:border-slate-700"
+              maxLength={100}
+            />
+            <p className="text-xs text-slate-400 mt-1">{title.length}/100 characters</p>
+          </div>
           <div>
             <label className="text-sm text-slate-500 dark:text-slate-400">Notes</label>
             <textarea
