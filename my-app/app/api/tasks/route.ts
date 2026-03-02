@@ -89,18 +89,39 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Unset current task for all other tasks
-    await prisma.task.updateMany({
+    // Get current task to properly pause it and save duration
+    const currentTask = await prisma.task.findFirst({
       where: {
         userId: user.id,
         isCurrent: true,
       },
-      data: {
-        isCurrent: false,
-        // Pause other tasks if they were running
-        isRunning: false,
-      },
     })
+
+    // If there's a current task that's running, save its duration before pausing
+    if (currentTask && currentTask.isRunning) {
+      let additionalDuration = 0
+      if (currentTask.lastResumedAt) {
+        additionalDuration = Math.floor(
+          (Date.now() - currentTask.lastResumedAt.getTime()) / 1000
+        )
+      }
+      await prisma.task.update({
+        where: { id: currentTask.id },
+        data: {
+          isCurrent: false,
+          isRunning: false,
+          totalDuration: currentTask.totalDuration + additionalDuration,
+        },
+      })
+    } else if (currentTask) {
+      // Just unset current if not running
+      await prisma.task.update({
+        where: { id: currentTask.id },
+        data: {
+          isCurrent: false,
+        },
+      })
+    }
 
     const now = new Date()
 
