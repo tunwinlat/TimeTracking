@@ -4,14 +4,14 @@ import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { TaskTabs } from '@/components/task-tabs'
-import { TaskTimer } from '@/components/task-timer'
+import { TaskHeader } from '@/components/task-header'
 import { TaskNotes } from '@/components/task-notes'
 import { NewTaskDialog } from '@/components/new-task-dialog'
 import { CompleteDayDialog } from '@/components/complete-day-dialog'
 import { CloseTaskDialog } from '@/components/close-task-dialog'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
-import { Plus, History, Settings, Users, LogOut, CheckCircle } from 'lucide-react'
+import { Plus, History, Settings, Users, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface Task {
@@ -101,22 +101,6 @@ export default function HomePage() {
       toast.success(currentTask.isRunning ? 'Task paused' : 'Task resumed')
     } catch (error) {
       toast.error('Failed to update task')
-    }
-  }
-
-  const handlePauseOnSwitchChange = async (pauseOnSwitch: boolean) => {
-    if (!currentTask) return
-
-    try {
-      const response = await fetch(`/api/tasks/${currentTask.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pauseOnSwitch }),
-      })
-      if (!response.ok) throw new Error('Failed to update task')
-      await fetchTasks()
-    } catch (error) {
-      toast.error('Failed to update setting')
     }
   }
 
@@ -227,29 +211,39 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
       {/* Header */}
-      <header className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+      <header className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 px-4 py-3 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-4">
           <h1 className="text-xl font-bold">Time Tracking</h1>
-          <span className="text-sm text-slate-500 dark:text-slate-400">
+          <span className="text-sm text-slate-500 dark:text-slate-400 hidden sm:inline">
             Welcome, {user?.username}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={() => router.push('/history')}
+            className="hidden sm:flex"
           >
             <History className="w-4 h-4 mr-2" />
             History
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.push('/history')}
+            className="sm:hidden"
+          >
+            <History className="w-4 h-4" />
           </Button>
           {user?.isAdmin && (
             <Button
               variant="outline"
               size="sm"
               onClick={() => router.push('/admin')}
+              className="hidden sm:flex"
             >
               <Users className="w-4 h-4 mr-2" />
               Admin
@@ -260,6 +254,7 @@ export default function HomePage() {
             variant="outline"
             size="sm"
             onClick={() => router.push('/settings')}
+            className="hidden sm:flex"
           >
             <Settings className="w-4 h-4 mr-2" />
             Settings
@@ -269,14 +264,14 @@ export default function HomePage() {
             size="sm"
             onClick={logout}
           >
-            <LogOut className="w-4 h-4 mr-2" />
-            Logout
+            <LogOut className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Logout</span>
           </Button>
         </div>
       </header>
 
       {/* Task Tabs */}
-      <div className="bg-white dark:bg-slate-900 border-b dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 flex-shrink-0">
         <div className="px-4 py-2">
           <TaskTabs
             tasks={tasks}
@@ -288,16 +283,20 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Main Content */}
-      <main className="p-4 max-w-6xl mx-auto">
+      {/* Main Content - Vertical Layout */}
+      <main className="flex-1 p-4 overflow-auto">
         {currentTask ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <TaskTimer
+          <div className="max-w-4xl mx-auto space-y-4">
+            {/* Task Header with Title, Timer, and Action Buttons */}
+            <TaskHeader
               task={currentTask}
               onPauseToggle={handlePauseToggle}
-              onPauseOnSwitchChange={handlePauseOnSwitchChange}
-              onAdjustTime={fetchTasks}
+              onCompleteTask={() => setIsCloseTaskOpen(true)}
+              onCompleteDay={() => setIsCompleteDayOpen(true)}
+              taskCount={tasks.length}
             />
+
+            {/* Notes Section - Full Width */}
             <TaskNotes
               taskId={currentTask.id}
               notes={currentTask.notes}
@@ -305,7 +304,7 @@ export default function HomePage() {
             />
           </div>
         ) : tasks.length > 0 ? (
-          <div className="text-center py-12">
+          <div className="text-center py-12 max-w-md mx-auto">
             <p className="text-slate-500 dark:text-slate-400 mb-4">Select a task from the tabs above</p>
             <Button onClick={() => setIsNewTaskOpen(true)}>
               <Plus className="w-4 h-4 mr-2" />
@@ -313,34 +312,11 @@ export default function HomePage() {
             </Button>
           </div>
         ) : (
-          <div className="text-center py-12">
+          <div className="text-center py-12 max-w-md mx-auto">
             <p className="text-slate-500 dark:text-slate-400 mb-4">No active tasks. Start your first task!</p>
             <Button onClick={() => setIsNewTaskOpen(true)}>
               <Plus className="w-4 h-4 mr-2" />
               Start New Task
-            </Button>
-          </div>
-        )}
-
-        {currentTask && (
-          <div className="mt-8 flex justify-center gap-4">
-            <Button
-              variant="outline"
-              onClick={() => setIsCloseTaskOpen(true)}
-            >
-              <CheckCircle className="w-4 h-4 mr-2" />
-              Complete Task
-            </Button>
-          </div>
-        )}
-
-        {tasks.length > 0 && (
-          <div className="mt-4 flex justify-center">
-            <Button
-              variant="destructive"
-              onClick={() => setIsCompleteDayOpen(true)}
-            >
-              Complete Day
             </Button>
           </div>
         )}

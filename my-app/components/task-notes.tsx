@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
-import { FileText, Check } from 'lucide-react'
+import { FileText, Check, Sparkles } from 'lucide-react'
 import { debounce } from '@/lib/debounce'
 import { toast } from 'sonner'
 
@@ -12,6 +12,14 @@ interface TaskNotesProps {
   notes: string
   onNotesChange: () => void
 }
+
+// Quick note templates
+const NOTE_TEMPLATES = [
+  { label: 'Meeting', template: 'Attendees:\n\nAgenda:\n\nKey decisions:\n\nAction items:\n' },
+  { label: 'Bug Fix', template: 'Issue:\n\nRoot cause:\n\nSolution:\n\nTesting:\n' },
+  { label: 'Feature', template: 'Objective:\n\nImplementation:\n\nChallenges:\n\nResults:\n' },
+  { label: 'Research', template: 'Topic:\n\nFindings:\n\nSources:\n\nNext steps:\n' },
+]
 
 export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNotesProps) {
   const [notes, setNotes] = useState(initialNotes)
@@ -52,34 +60,70 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
     saveNotes(newNotes)
   }
 
+  const insertTemplate = (template: string) => {
+    const newNotes = notes ? `${notes}\n\n${template}` : template
+    setNotes(newNotes)
+    setSaveStatus('idle')
+    saveNotes(newNotes)
+    toast.success('Template inserted')
+  }
+
   return (
-    <Card className="h-full">
-      <CardHeader>
+    <Card className="flex-1 flex flex-col min-h-[400px]">
+      <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5" />
             Notes
           </div>
-          <div className="flex items-center gap-1 text-sm">
-            {saveStatus === 'saved' && (
-              <>
-                <Check className="w-4 h-4 text-green-500" />
-                <span className="text-green-600">Saved</span>
-              </>
-            )}
-            {saveStatus === 'saving' && (
-              <span className="text-slate-400">Saving...</span>
-            )}
+          <div className="flex items-center gap-2">
+            {/* Quick Templates */}
+            <div className="hidden sm:flex items-center gap-1">
+              <Sparkles className="w-3 h-3 text-slate-400 mr-1" />
+              {NOTE_TEMPLATES.map((t) => (
+                <button
+                  key={t.label}
+                  onClick={() => insertTemplate(t.template)}
+                  className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors"
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1 text-sm ml-2">
+              {saveStatus === 'saved' && (
+                <>
+                  <Check className="w-4 h-4 text-green-500" />
+                  <span className="text-green-600 hidden sm:inline">Saved</span>
+                </>
+              )}
+              {saveStatus === 'saving' && (
+                <span className="text-slate-400">Saving...</span>
+              )}
+            </div>
           </div>
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex-1 flex flex-col">
         <Textarea
           value={notes}
           onChange={handleChange}
-          placeholder="Enter your notes here... They will be auto-saved as you type."
-          className="min-h-[300px] resize-none"
+          placeholder="Enter your notes here... They will be auto-saved as you type.&#10;&#10;Use the templates above for common note structures, or write freely."
+          className="flex-1 min-h-[300px] resize-none text-base leading-relaxed"
         />
+        {/* Mobile templates */}
+        <div className="flex sm:hidden flex-wrap items-center gap-1 mt-3">
+          <span className="text-xs text-slate-400">Templates:</span>
+          {NOTE_TEMPLATES.map((t) => (
+            <button
+              key={t.label}
+              onClick={() => insertTemplate(t.template)}
+              className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors"
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </CardContent>
     </Card>
   )
