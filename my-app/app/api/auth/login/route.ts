@@ -1,44 +1,82 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { verifyPassword, createSession } from '@/lib/auth'
+import { verifyPassword, createSession, deleteSession } from '@/lib/auth'
 import { loginSchema } from '@/lib/validation'
+import { loginRateLimiter, loginIpRateLimiter } from '@/lib/rate-limiter'
+
+// Dummy hash for timing attack prevention
+const DUMMY_HASH = '$2a$12$abcdefghijklmnopqrstuuxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
 export async function POST(request: NextRequest) {
   try {
+    // Get client IP for rate limiting
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+               request.headers.get('x-real-ip') || 
+               'unknown'
+
+    // Check IP-based rate limit first
+    try {
+      await loginIpRateLimiter.consume(ip)
+    } catch {
+      return NextResponse.json(
+        { error: 'Too many requests from this IP. Please try again later.' },
+        { status: 429 }
+      )
+    }
+
     const body = await request.json()
     const result = loginSchema.safeParse(body)
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid input', details: result.error.flatten() },
+        { error: 'Invalid input' },
         { status: 400 }
       )
     }
 
     const { username, password } = result.data
 
+    // Check username-based rate limit
+    try {
+      await loginRateLimiter.consume(username)
+    } catch {
+      return NextResponse.json(
+        { error: 'Too many failed attempts. Please try again later.' },
+        { status: 429 }
+      )
+    }
+
     // Find user
     const user = await prisma.user.findUnique({
       where: { username },
     })
 
-    if (!user || !user.isActive) {
+    // Use dummy hash for non-existent users to prevent timing attacks
+    const hashToCompare = user?.passwordHash || DUMMY_HASH
+    
+    // Always perform bcrypt comparison (prevents timing attacks)
+    const isValid = await verifyPassword(password, hashToCompare)
+
+    // Now check if user exists and is active
+    if (!user || !user.isActive || !isValid) {
+      // Add small random delay to further prevent timing analysis
+      await new Promise(resolve => setTimeout(resolve, Math.random() * 50 + 50))
       return NextResponse.json(
         { error: 'Invalid credentials' },
         { status: 401 }
       )
     }
 
-    // Verify password
-    const isValid = await verifyPassword(password, user.passwordHash)
-    if (!isValid) {
-      return NextResponse.json(
-        { error: 'Invalid credentials' },
-        { status: 401 }
-      )
+    // Reset rate limit on successful login
+    await loginRateLimiter.delete(username)
+
+    // CRITICAL: Clear any existing session token to prevent session fixation
+    const existingToken = request.cookies.get('session-token')?.value
+    if (existingToken) {
+      await deleteSession(existingToken)
     }
 
-    // Create session
+    // Create new session with fresh token
     const token = await createSession(user.id)
 
     // Set cookie
@@ -53,7 +91,6 @@ export async function POST(request: NextRequest) {
 
     // Check if request is coming through HTTPS (including via proxy)
     const forwardedProto = request.headers.get('x-forwarded-proto')
-    const forwardedHost = request.headers.get('x-forwarded-host')
     const isHttps = forwardedProto === 'https' || request.url.startsWith('https://')
     
     // For HTTPS or proxied HTTPS, we need sameSite='none' and secure=true

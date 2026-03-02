@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
+import { decrypt } from '@/lib/encryption'
 
 // Get all completed days for the user
 export async function GET(request: NextRequest) {
@@ -146,14 +147,17 @@ export async function POST(request: NextRequest) {
 
     // Trigger Craft sync in background (fire and forget)
     if (tasksToSync.length > 0 && craftConfig) {
-      syncTasksToCraftBackground(
-        craftConfig.apiUrl,
-        craftConfig.apiKey,
-        craftConfig.folderId,
-        tasksToSync,
-        now,
-        timeZone
-      )
+      const decryptedApiKey = craftConfig.apiKey ? decrypt(craftConfig.apiKey) : null
+      if (decryptedApiKey) {
+        syncTasksToCraftBackground(
+          craftConfig.apiUrl,
+          decryptedApiKey,
+          craftConfig.folderId,
+          tasksToSync,
+          now,
+          timeZone
+        )
+      }
     }
 
     // Get the completed day with tasks

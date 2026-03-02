@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 import { craftConfigSchema } from '@/lib/validation'
+import { encrypt, decrypt } from '@/lib/encryption'
 
 // Get Craft config for the user
 export async function GET(request: NextRequest) {
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid input', details: result.error.flatten() },
+        { error: 'Invalid input' },
         { status: 400 }
       )
     }
@@ -83,9 +84,17 @@ export async function POST(request: NextRequest) {
       isActive,
     }
 
-    // Only update API key if provided
+    // Only update API key if provided (encrypt it)
     if (apiKey) {
-      updateData.apiKey = apiKey
+      try {
+        updateData.apiKey = encrypt(apiKey)
+      } catch (encryptError) {
+        console.error('Encryption error:', encryptError)
+        return NextResponse.json(
+          { error: 'Failed to secure API key' },
+          { status: 500 }
+        )
+      }
     }
 
     const config = await prisma.craftConfig.upsert({
@@ -94,7 +103,7 @@ export async function POST(request: NextRequest) {
       create: {
         userId: user.id,
         apiUrl: apiUrl || null,
-        apiKey: apiKey || null,
+        apiKey: apiKey ? encrypt(apiKey) : null,
         folderId: folderId || null,
         isActive,
       },

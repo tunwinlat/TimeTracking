@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
+import { decrypt } from '@/lib/encryption'
 
 // Complete a single task - saves immediately, syncs to Craft in background
 export async function POST(
@@ -84,20 +85,35 @@ export async function POST(
     // Trigger Craft sync in background (don't await)
     const craftConfig = task.user.craftConfig
     if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey && craftConfig.folderId) {
-      // Fire and forget - don't block the response
-      syncTaskToCraftBackground(
-        taskId,
-        craftConfig.apiUrl,
-        craftConfig.apiKey,
-        craftConfig.folderId,
-        {
-          ...task,
-          status: 'COMPLETED',
-          totalDuration: finalDuration,
-          endedAt: now,
-        },
-        timeZone
-      )
+      try {
+        // Decrypt API key before using
+        const decryptedApiKey = decrypt(craftConfig.apiKey)
+        
+        // Fire and forget - don't block the response
+        syncTaskToCraftBackground(
+          taskId,
+          craftConfig.apiUrl,
+          decryptedApiKey,
+          craftConfig.folderId,
+          {
+            ...task,
+            status: 'COMPLETED',
+            totalDuration: finalDuration,
+            endedAt: now,
+          },
+          timeZone
+        )
+      } catch (decryptError) {
+        console.error('Failed to decrypt Craft API key:', decryptError)
+        // Update task to show sync failed due to encryption issue
+        await prisma.task.update({
+          where: { id: taskId },
+          data: {
+            craftSyncStatus: 'failed',
+            craftSyncError: 'Failed to decrypt API key. Please reconfigure Craft integration.',
+          },
+        })
+      }
     }
 
     return NextResponse.json({

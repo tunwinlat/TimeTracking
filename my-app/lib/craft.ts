@@ -1,4 +1,5 @@
 import { Task } from '@prisma/client'
+import { decrypt } from './encryption'
 
 interface CraftSyncResult {
   success: boolean

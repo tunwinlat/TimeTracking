@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 import { syncTaskToCraft, getDocumentContent } from '@/lib/craft'
+import { decrypt } from '@/lib/encryption'
 
 // Sync task to Craft (for updates or retry)
 export async function POST(
@@ -58,6 +59,18 @@ export async function POST(
       )
     }
 
+    // Decrypt API key
+    let decryptedApiKey: string
+    try {
+      decryptedApiKey = decrypt(craftConfig.apiKey)
+    } catch (decryptError) {
+      console.error('Failed to decrypt Craft API key:', decryptError)
+      return NextResponse.json(
+        { error: 'Failed to decrypt API key. Please reconfigure Craft integration.' },
+        { status: 500 }
+      )
+    }
+
     // Get timezone and update mode from request body (sent by client)
     let timeZone: string | undefined
     let updateMode = false
@@ -81,7 +94,7 @@ export async function POST(
     if (task.craftDocId) {
       const contentResult = await getDocumentContent(
         craftConfig.apiUrl,
-        craftConfig.apiKey,
+        decryptedApiKey,
         task.craftDocId
       )
       if (contentResult.success) {
@@ -93,7 +106,7 @@ export async function POST(
     // Sync to Craft
     const craftResult = await syncTaskToCraft(
       craftConfig.apiUrl,
-      craftConfig.apiKey,
+      decryptedApiKey,
       craftConfig.folderId,
       task,
       task.craftDocId || undefined,
