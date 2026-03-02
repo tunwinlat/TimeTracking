@@ -1,0 +1,51 @@
+import { z } from 'zod'
+
+export const loginSchema = z.object({
+  username: z.string().min(1, 'Username is required'),
+  password: z.string().min(1, 'Password is required'),
+})
+
+export const registerSchema = z.object({
+  username: z.string().min(3, 'Username must be at least 3 characters'),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+})
+
+export const createUserSchema = z.object({
+  username: z.string().min(3, 'Username must be at least 3 characters'),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  isAdmin: z.boolean().optional(),
+})
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+})
+
+export const taskSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+})
+
+export const updateTaskSchema = z.object({
+  title: z.string().min(1).optional(),
+  notes: z.string().optional(),
+  startedAt: z.string().datetime().optional(),
+  totalDuration: z.number().int().min(0).optional(),
+  pauseOnSwitch: z.boolean().optional(),
+})
+
+export const craftConfigSchema = z.object({
+  apiUrl: z.string().url().optional().or(z.literal('')),
+  apiKey: z.string().optional(),
+  folderId: z.string().optional(),
+  isActive: z.boolean(),
+})
+
+export type LoginInput = z.infer<typeof loginSchema>
+export type RegisterInput = z.infer<typeof registerSchema>
+export type CreateUserInput = z.infer<typeof createUserSchema>
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+export type TaskInput = z.infer<typeof taskSchema>
+export type UpdateTaskInput = z.infer<typeof updateTaskSchema>
+export type CraftConfigInput = z.infer<typeof craftConfigSchema>

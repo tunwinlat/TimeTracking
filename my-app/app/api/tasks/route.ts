@@ -1,0 +1,128 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/db'
+import { validateSession } from '@/lib/auth'
+import { taskSchema } from '@/lib/validation'
+
+// Get all active tasks for the current user
+export async function GET(request: NextRequest) {
+  try {
+    const token = request.cookies.get('session-token')?.value
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Not authenticated' },
+        { status: 401 }
+      )
+    }
+
+    const user = await validateSession(token)
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid session' },
+        { status: 401 }
+      )
+    }
+
+    const tasks = await prisma.task.findMany({
+      where: {
+        userId: user.id,
+        status: 'ACTIVE',
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    })
+
+    return NextResponse.json({ tasks })
+  } catch (error) {
+    console.error('Get tasks error:', error)
+    return NextResponse.json(
+      { error: 'Failed to get tasks' },
+      { status: 500 }
+    )
+  }
+}
+
+// Create a new task
+export async function POST(request: NextRequest) {
+  try {
+    const token = request.cookies.get('session-token')?.value
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Not authenticated' },
+        { status: 401 }
+      )
+    }
+
+    const user = await validateSession(token)
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid session' },
+        { status: 401 }
+      )
+    }
+
+    const body = await request.json()
+    const result = taskSchema.safeParse(body)
+
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid input', details: result.error.flatten() },
+        { status: 400 }
+      )
+    }
+
+    const { title } = result.data
+
+    // Check for existing active task with the same name
+    const existingTask = await prisma.task.findFirst({
+      where: {
+        userId: user.id,
+        title: title.trim(),
+        status: 'ACTIVE',
+      },
+    })
+
+    if (existingTask) {
+      return NextResponse.json(
+        { error: `An active task with the name "${title}" already exists. Please complete it first or use a different name.` },
+        { status: 409 }
+      )
+    }
+
+    // Unset current task for all other tasks
+    await prisma.task.updateMany({
+      where: {
+        userId: user.id,
+        isCurrent: true,
+      },
+      data: {
+        isCurrent: false,
+        // Pause other tasks if they were running
+        isRunning: false,
+      },
+    })
+
+    const now = new Date()
+
+    // Create new task
+    const task = await prisma.task.create({
+      data: {
+        userId: user.id,
+        title: title.trim(),
+        startedAt: now,
+        isCurrent: true,
+        isRunning: true,
+        lastResumedAt: now,
+        pauseOnSwitch: true, // Default to pause on switch
+      },
+    })
+
+    return NextResponse.json({ task })
+  } catch (error) {
+    console.error('Create task error:', error)
+    return NextResponse.json(
+      { error: 'Failed to create task' },
+      { status: 500 }
+    )
+  }
+}

@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  time-tracker:
+    build:
+      context: ./my-app
+      dockerfile: Dockerfile
+    image: twlatx/timetracker:latest
+    container_name: time-tracker
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/dev.db
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-your-secret-key-change-this}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

@@ -1,0 +1,140 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/db'
+import { validateSession } from '@/lib/auth'
+import { syncTaskToCraft, getDocumentContent } from '@/lib/craft'
+
+// Sync task to Craft (for updates or retry)
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const token = request.cookies.get('session-token')?.value
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Not authenticated' },
+        { status: 401 }
+      )
+    }
+
+    const user = await validateSession(token)
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid session' },
+        { status: 401 }
+      )
+    }
+
+    const { id: taskId } = await params
+
+    // Get task with user config
+    const task = await prisma.task.findFirst({
+      where: {
+        id: taskId,
+        userId: user.id,
+      },
+      include: {
+        user: {
+          include: {
+            craftConfig: true,
+          },
+        },
+      },
+    })
+
+    if (!task) {
+      return NextResponse.json(
+        { error: 'Task not found' },
+        { status: 404 }
+      )
+    }
+
+    const craftConfig = task.user.craftConfig
+
+    if (!craftConfig?.isActive || !craftConfig.apiUrl || !craftConfig.apiKey || !craftConfig.folderId) {
+      return NextResponse.json(
+        { error: 'Craft integration not configured' },
+        { status: 400 }
+      )
+    }
+
+    // Update status to pending while syncing
+    await prisma.task.update({
+      where: { id: taskId },
+      data: { craftSyncStatus: 'pending' },
+    })
+
+    // Get existing content if document exists
+    let existingContent = ''
+    if (task.craftDocId) {
+      const contentResult = await getDocumentContent(
+        craftConfig.apiUrl,
+        craftConfig.apiKey,
+        task.craftDocId
+      )
+      if (contentResult.success) {
+        existingContent = contentResult.content || ''
+      }
+    }
+
+    // Sync to Craft
+    const craftResult = await syncTaskToCraft(
+      craftConfig.apiUrl,
+      craftConfig.apiKey,
+      craftConfig.folderId,
+      task,
+      task.craftDocId || undefined,
+      existingContent
+    )
+
+    if (craftResult.success) {
+      // Update task with Craft info
+      await prisma.task.update({
+        where: { id: taskId },
+        data: {
+          craftDocId: craftResult.docId,
+          craftDocUrl: craftResult.docUrl,
+          craftFolderId: craftResult.folderId,
+          craftSyncedAt: new Date(),
+          craftSyncStatus: 'synced',
+          craftSyncError: null,
+        },
+      })
+
+      return NextResponse.json({ success: true })
+    } else {
+      // Mark as failed
+      await prisma.task.update({
+        where: { id: taskId },
+        data: {
+          craftSyncStatus: 'failed',
+          craftSyncError: craftResult.error || 'Unknown error',
+        },
+      })
+
+      return NextResponse.json(
+        { success: false, error: craftResult.error },
+        { status: 500 }
+      )
+    }
+  } catch (error) {
+    console.error('Sync Craft error:', error)
+    
+    // Try to mark as failed
+    try {
+      const { id: taskId } = await params
+      await prisma.task.update({
+        where: { id: taskId },
+        data: {
+          craftSyncStatus: 'failed',
+          craftSyncError: error instanceof Error ? error.message : 'Unknown error',
+        },
+      })
+    } catch {}
+    
+    return NextResponse.json(
+      { error: 'Failed to sync to Craft' },
+      { status: 500 }
+    )
+  }
+}

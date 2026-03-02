@@ -1,0 +1,242 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/db'
+import { validateSession } from '@/lib/auth'
+
+// Get all completed days for the user
+export async function GET(request: NextRequest) {
+  try {
+    const token = request.cookies.get('session-token')?.value
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Not authenticated' },
+        { status: 401 }
+      )
+    }
+
+    const user = await validateSession(token)
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid session' },
+        { status: 401 }
+      )
+    }
+
+    const days = await prisma.day.findMany({
+      where: {
+        userId: user.id,
+      },
+      orderBy: {
+        completedAt: 'desc',
+      },
+      include: {
+        tasks: {
+          orderBy: {
+            startedAt: 'asc',
+          },
+        },
+      },
+    })
+
+    return NextResponse.json({ days })
+  } catch (error) {
+    console.error('Get days error:', error)
+    return NextResponse.json(
+      { error: 'Failed to get days' },
+      { status: 500 }
+    )
+  }
+}
+
+// Complete the day - saves all tasks immediately, syncs to Craft in background
+export async function POST(request: NextRequest) {
+  try {
+    const token = request.cookies.get('session-token')?.value
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Not authenticated' },
+        { status: 401 }
+      )
+    }
+
+    const user = await validateSession(token)
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid session' },
+        { status: 401 }
+      )
+    }
+
+    const now = new Date()
+
+    // Get all active tasks for the user
+    const activeTasks = await prisma.task.findMany({
+      where: {
+        userId: user.id,
+        status: 'ACTIVE',
+      },
+      include: {
+        user: {
+          include: {
+            craftConfig: true,
+          },
+        },
+      },
+    })
+
+    if (activeTasks.length === 0) {
+      return NextResponse.json(
+        { error: 'No active tasks to complete' },
+        { status: 400 }
+      )
+    }
+
+    // Create the day record
+    const day = await prisma.day.create({
+      data: {
+        userId: user.id,
+        completedAt: now,
+      },
+    })
+
+    // Complete all tasks immediately (no Craft sync yet)
+    const completedTasks = []
+    const craftConfig = activeTasks[0]?.user.craftConfig
+    const tasksToSync: Array<{ task: any; finalDuration: number }> = []
+
+    for (const task of activeTasks) {
+      let finalDuration = task.totalDuration
+
+      // Add any running time
+      if (task.isRunning && task.lastResumedAt) {
+        finalDuration += Math.floor(
+          (now.getTime() - task.lastResumedAt.getTime()) / 1000
+        )
+      }
+
+      // Complete the task immediately
+      const completedTask = await prisma.task.update({
+        where: { id: task.id },
+        data: {
+          status: 'COMPLETED',
+          endedAt: now,
+          totalDuration: finalDuration,
+          isRunning: false,
+          isCurrent: false,
+          dayId: day.id,
+          craftSyncStatus: craftConfig?.isActive ? 'pending' : 'synced',
+        },
+      })
+
+      completedTasks.push(completedTask)
+
+      // Queue for background Craft sync
+      if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey && craftConfig.folderId) {
+        tasksToSync.push({ task: { ...task, id: task.id }, finalDuration })
+      }
+    }
+
+    // Trigger Craft sync in background (fire and forget)
+    if (tasksToSync.length > 0 && craftConfig) {
+      syncTasksToCraftBackground(
+        craftConfig.apiUrl,
+        craftConfig.apiKey,
+        craftConfig.folderId,
+        tasksToSync,
+        now
+      )
+    }
+
+    // Get the completed day with tasks
+    const completedDay = await prisma.day.findUnique({
+      where: { id: day.id },
+      include: {
+        tasks: true,
+      },
+    })
+
+    return NextResponse.json({
+      day: completedDay,
+      message: `Day completed with ${completedTasks.length} tasks`,
+      craftSync: tasksToSync.length > 0 ? {
+        pending: true,
+        count: tasksToSync.length,
+      } : null,
+    })
+  } catch (error) {
+    console.error('Complete day error:', error)
+    return NextResponse.json(
+      { error: 'Failed to complete day' },
+      { status: 500 }
+    )
+  }
+}
+
+// Background sync function - runs after response is sent
+async function syncTasksToCraftBackground(
+  apiUrl: string,
+  apiKey: string,
+  folderId: string,
+  tasksToSync: Array<{ task: any; finalDuration: number }>,
+  endedAt: Date
+) {
+  try {
+    const { syncTaskToCraft, getDocumentContent } = await import('@/lib/craft')
+
+    for (const { task, finalDuration } of tasksToSync) {
+      try {
+        // Get existing content if document exists
+        let existingContent = ''
+        if (task.craftDocId) {
+          const contentResult = await getDocumentContent(apiUrl, apiKey, task.craftDocId)
+          if (contentResult.success) {
+            existingContent = contentResult.content || ''
+          }
+        }
+
+        const craftResult = await syncTaskToCraft(
+          apiUrl,
+          apiKey,
+          folderId,
+          {
+            ...task,
+            totalDuration: finalDuration,
+            endedAt,
+          },
+          task.craftDocId || undefined,
+          existingContent
+        )
+
+        // Update task with sync result
+        await prisma.task.update({
+          where: { id: task.id },
+          data: craftResult.success
+            ? {
+                craftDocId: craftResult.docId,
+                craftDocUrl: craftResult.docUrl,
+                craftFolderId: craftResult.folderId,
+                craftSyncedAt: new Date(),
+                craftSyncStatus: 'synced',
+                craftSyncError: null,
+              }
+            : {
+                craftSyncStatus: 'failed',
+                craftSyncError: craftResult.error || 'Unknown error',
+              },
+        })
+      } catch (error) {
+        console.error('Background Craft sync error for task:', task.id, error)
+        
+        // Mark as failed
+        await prisma.task.update({
+          where: { id: task.id },
+          data: {
+            craftSyncStatus: 'failed',
+            craftSyncError: error instanceof Error ? error.message : 'Unknown error',
+          },
+        })
+      }
+    }
+  } catch (error) {
+    console.error('Background sync error:', error)
+  }
+}
