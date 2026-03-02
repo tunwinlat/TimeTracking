@@ -12,10 +12,10 @@ WORKDIR /app
 ENV DATABASE_URL="file:./dev.db"
 
 # Copy package files
-COPY package*.json ./
+COPY package.json ./
 COPY prisma ./prisma/
 
-# Install dependencies
+# Install dependencies (without lock file for cross-platform compatibility)
 RUN npm install --legacy-peer-deps
 
 # Generate Prisma client (doesn't need actual database)
