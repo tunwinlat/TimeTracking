@@ -498,6 +498,7 @@ function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => 
             variant="destructive"
             size="sm"
             onClick={onDelete}
+            aria-label="Delete Task"
           >
             <Trash2 className="w-4 h-4" />
           </Button>
