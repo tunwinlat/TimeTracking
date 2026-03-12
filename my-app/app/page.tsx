@@ -42,16 +42,22 @@ export default function HomePage() {
 
   const fetchTasks = useCallback(async () => {
     try {
-      const response = await fetch('/api/tasks')
-      if (!response.ok) throw new Error('Failed to fetch tasks')
-      const data = await response.json()
-      setTasks(data.tasks)
+      // ⚡ Bolt: Run independent API requests in parallel to reduce network wait time
+      const [tasksRes, currentTaskRes] = await Promise.all([
+        fetch('/api/tasks'),
+        fetch('/api/tasks/current')
+      ])
 
-      // Get current task
-      const currentResponse = await fetch('/api/tasks/current')
-      if (!currentResponse.ok) throw new Error('Failed to fetch current task')
-      const currentData = await currentResponse.json()
-      setCurrentTask(currentData.task)
+      if (!tasksRes.ok) throw new Error('Failed to fetch tasks')
+      if (!currentTaskRes.ok) throw new Error('Failed to fetch current task')
+
+      const [tasksData, currentTaskData] = await Promise.all([
+        tasksRes.json(),
+        currentTaskRes.json()
+      ])
+
+      setTasks(tasksData.tasks)
+      setCurrentTask(currentTaskData.task)
     } catch (error) {
       console.error('Error fetching tasks:', error)
       toast.error('Failed to load tasks')
