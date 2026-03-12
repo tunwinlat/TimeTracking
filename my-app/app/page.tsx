@@ -240,6 +240,7 @@ export default function HomePage() {
             size="sm"
             onClick={() => router.push('/history')}
             className="sm:hidden"
+            aria-label="History"
           >
             <History className="w-4 h-4" />
           </Button>

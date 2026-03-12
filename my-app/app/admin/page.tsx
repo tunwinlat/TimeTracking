@@ -200,6 +200,7 @@ export default function AdminPage() {
                       size="sm"
                       onClick={() => handleDeleteUser(u.id)}
                       disabled={u.id === user?.id}
+                      aria-label={`Delete user ${u.username}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
