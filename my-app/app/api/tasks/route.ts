@@ -152,14 +152,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ task })
   } catch (error) {
     console.error('Create task error:', error)
-    // Log more details about the error
-    if (error instanceof Error) {
-      console.error('Error name:', error.name)
-      console.error('Error message:', error.message)
-      console.error('Error stack:', error.stack)
-    }
     return NextResponse.json(
-      { error: 'Failed to create task', details: error instanceof Error ? error.message : 'Unknown error' },
+      { error: 'Failed to create task' },
       { status: 500 }
     )
   }
