@@ -42,16 +42,20 @@ export default function SetupPage() {
 
     setIsLoading(true)
 
+    const formData = { username, email, password };
+
     try {
-      const response = await fetch('/api/auth/setup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password }),
-      })
+      const response = await fetch("/api/setup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
 
       if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || 'Setup failed')
+        const data = await response.json();
+        throw new Error(data.error || "Failed to complete setup");
       }
 
       toast.success('Admin account created successfully')
