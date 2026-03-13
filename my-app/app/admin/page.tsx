@@ -5,27 +5,11 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog'
-import { ArrowLeft, Plus, Trash2, UserCog } from 'lucide-react'
+import { ArrowLeft, Plus, UserCog } from 'lucide-react'
 import { toast } from 'sonner'
-
-interface User {
-  id: string
-  username: string
-  email: string
-  isAdmin: boolean
-  isActive: boolean
-  createdAt: string
-}
+import { UserList } from './UserList'
+import { CreateUserDialog } from './CreateUserDialog'
+import { User } from './types'
 
 export default function AdminPage() {
   const { user } = useAuth()
@@ -156,134 +140,24 @@ export default function AdminPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {users.map((u) => (
-                <div
-                  key={u.id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
-                >
-                  <div>
-                    <div className="font-medium">
-                      {u.username}
-                      {u.id === user?.id && (
-                        <span className="ml-2 text-sm text-slate-400">(You)</span>
-                      )}
-                    </div>
-                    <div className="text-sm text-slate-500">{u.email}</div>
-                    <div className="flex items-center gap-2 mt-1">
-                      {u.isAdmin && (
-                        <span className="text-xs bg-slate-900 text-white px-2 py-0.5 rounded">
-                          Admin
-                        </span>
-                      )}
-                      <span
-                        className={`text-xs px-2 py-0.5 rounded ${
-                          u.isActive
-                            ? 'bg-green-100 text-green-700'
-                            : 'bg-red-100 text-red-700'
-                        }`}
-                      >
-                        {u.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      checked={u.isActive}
-                      onCheckedChange={(checked) =>
-                        handleToggleActive(u.id, checked)
-                      }
-                      disabled={u.id === user?.id}
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDeleteUser(u.id)}
-                      disabled={u.id === user?.id}
-                      aria-label={`Delete user ${u.username}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <UserList
+              users={users}
+              currentUser={user}
+              onToggleActive={handleToggleActive}
+              onDeleteUser={handleDeleteUser}
+            />
           </CardContent>
         </Card>
       </main>
 
-      {/* Create User Dialog */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create New User</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreateUser}>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <Input
-                  id="username"
-                  value={newUser.username}
-                  onChange={(e) =>
-                    setNewUser({ ...newUser, username: e.target.value })
-                  }
-                  required
-                  minLength={3}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={newUser.email}
-                  onChange={(e) =>
-                    setNewUser({ ...newUser, email: e.target.value })
-                  }
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={newUser.password}
-                  onChange={(e) =>
-                    setNewUser({ ...newUser, password: e.target.value })
-                  }
-                  required
-                  minLength={8}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <Switch
-                  id="is-admin"
-                  checked={newUser.isAdmin}
-                  onCheckedChange={(checked) =>
-                    setNewUser({ ...newUser, isAdmin: checked })
-                  }
-                />
-                <Label htmlFor="is-admin">Admin user</Label>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsCreateOpen(false)}
-                disabled={isLoading}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading ? 'Creating...' : 'Create User'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CreateUserDialog
+        isOpen={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+        newUser={newUser}
+        setNewUser={setNewUser}
+        onSubmit={handleCreateUser}
+        isLoading={isLoading}
+      />
     </div>
   )
 }
