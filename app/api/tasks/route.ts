@@ -22,24 +22,14 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const { searchParams } = new URL(request.url)
-    const projectId = searchParams.get('projectId') // 'none' | '<uuid>' | null (all)
-
-    const whereClause: any = {
-      userId: user.id,
-      status: 'ACTIVE',
-    }
-
-    if (projectId === 'none') {
-      whereClause.projectId = null
-    } else if (projectId) {
-      whereClause.projectId = projectId
-    }
-
     const tasks = await prisma.task.findMany({
-      where: whereClause,
-      include: { project: { select: { id: true, name: true, color: true } } },
-      orderBy: { createdAt: 'desc' },
+      where: {
+        userId: user.id,
+        status: 'ACTIVE',
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
     })
 
     return NextResponse.json({ tasks })
@@ -74,7 +64,6 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    
     const result = taskSchema.safeParse(body)
 
     if (!result.success) {
@@ -85,32 +74,19 @@ export async function POST(request: NextRequest) {
     }
 
     const { title } = result.data
-    const projectId: string | null = body.projectId || null
 
-    // Validate projectId belongs to user if provided
-    if (projectId) {
-      const project = await prisma.project.findFirst({
-        where: { id: projectId, userId: user.id, isActive: true },
-      })
-      if (!project) {
-        return NextResponse.json({ error: 'Project not found' }, { status: 404 })
-      }
-    }
-
-    // Check for existing active task with the same name (scoped to project context)
+    // Check for existing active task with the same name
     const existingTask = await prisma.task.findFirst({
       where: {
         userId: user.id,
         title: title.trim(),
         status: 'ACTIVE',
-        projectId: projectId || null,
       },
     })
 
     if (existingTask) {
-      const context = projectId ? 'in this project' : 'without a project'
       return NextResponse.json(
-        { error: `An active task with the name "${title}" already exists ${context}. Please complete it first or use a different name.` },
+        { error: `An active task with the name "${title}" already exists. Please complete it first or use a different name.` },
         { status: 409 }
       )
     }
@@ -161,9 +137,7 @@ export async function POST(request: NextRequest) {
         isRunning: true,
         lastResumedAt: now,
         pauseOnSwitch: true, // Default to pause on switch
-        ...(projectId ? { projectId } : {}),
       },
-      include: { project: { select: { id: true, name: true, color: true } } },
     })
 
     return NextResponse.json({ task })
