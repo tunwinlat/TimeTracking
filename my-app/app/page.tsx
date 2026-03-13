@@ -64,17 +64,6 @@ export default function HomePage() {
     fetchTasks()
   }, [fetchTasks])
 
-  // Refresh current task duration periodically
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (currentTask?.isRunning) {
-        fetchTasks()
-      }
-    }, 5000) // Refresh every 5 seconds
-
-    return () => clearInterval(interval)
-  }, [currentTask, fetchTasks])
-
   const handleSwitchTask = async (taskId: string) => {
     try {
       const response = await fetch(`/api/tasks/${taskId}/switch`, {
