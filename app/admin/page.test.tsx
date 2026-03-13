@@ -1,3 +1,4 @@
+import "jsdom-global/register";
 import { describe, expect, test, mock, beforeEach, afterEach, spyOn } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
 import AdminPage from './page';
@@ -47,7 +48,7 @@ describe('Admin Page Settings Error Handling', () => {
         globalThis.fetch = fetchMock;
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
-        window.fetch = fetchMock;
+        globalThis.fetch = fetchMock;
     });
 
     afterEach(() => {

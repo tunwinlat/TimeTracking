@@ -42,10 +42,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ risks })
   } catch (error) {
     console.error('SERVER GET risks error:', error)
-    if (error instanceof Error) {
-      console.error(error.stack)
-    }
-    return NextResponse.json({ error: 'Failed to get risks', details: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to get risks' }, { status: 500 })
   }
 }
 
@@ -92,9 +89,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ risk })
   } catch (error) {
     console.error('SERVER Create risk error:', error)
-    if (error instanceof Error) {
-      console.error(error.stack)
-    }
-    return NextResponse.json({ error: 'Failed to create risk', details: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to create risk' }, { status: 500 })
   }
 }
