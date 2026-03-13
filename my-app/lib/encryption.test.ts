@@ -1,118 +1,125 @@
-import { expect, test, describe, beforeAll, afterAll } from "bun:test";
-import { encrypt, decrypt, isEncrypted } from "./encryption";
+import { describe, expect, test, beforeEach, afterEach } from "bun:test";
 
-describe("Encryption utilities", () => {
-  const originalEnv = process.env.ENCRYPTION_KEY;
+describe("encryption utilities", () => {
+  const originalEnv = process.env;
 
-  beforeAll(() => {
-    // Set a default encryption key for testing
-    process.env.ENCRYPTION_KEY = "test-secret-key-that-is-long-enough";
+  beforeEach(() => {
+    // Reset process.env before each test
+    process.env = { ...originalEnv };
+    // Clear module cache to force re-evaluation of top-level ENCRYPTION_KEY
+    delete require.cache[require.resolve("./encryption")];
   });
 
-  afterAll(() => {
-    // Restore the original environment variable
-    if (originalEnv !== undefined) {
-      process.env.ENCRYPTION_KEY = originalEnv;
-    } else {
-      delete process.env.ENCRYPTION_KEY;
-    }
+  afterEach(() => {
+    // Restore process.env after each test
+    process.env = originalEnv;
   });
 
-  describe("decrypt()", () => {
-    test("successfully decrypts output from encrypt()", () => {
-      const originalText = "hello world secret message";
-      const encryptedData = encrypt(originalText);
-
-      expect(encryptedData).not.toBe(originalText);
-      expect(decrypt(encryptedData)).toBe(originalText);
-    });
-
-    test("handles empty string input", () => {
-      expect(decrypt("")).toBe("");
-    });
-
-    test("returns input as-is if unencrypted (no colons) for migration", () => {
-      const unencryptedText = "just-plain-text";
-      expect(decrypt(unencryptedText)).toBe(unencryptedText);
-    });
-
-    test("throws an error for invalid format with colons but not 3 parts", () => {
-      const invalidData = "part1:part2";
-      expect(() => decrypt(invalidData)).toThrow("Invalid encrypted data format");
-
-      const invalidData4 = "part1:part2:part3:part4";
-      expect(() => decrypt(invalidData4)).toThrow("Invalid encrypted data format");
-    });
-
-    test("throws an error if ENCRYPTION_KEY is missing", () => {
-      const currentKey = process.env.ENCRYPTION_KEY;
+  describe("getEncryptionKey", () => {
+    test("throws if ENCRYPTION_KEY is missing", () => {
       delete process.env.ENCRYPTION_KEY;
-
-      const mockEncrypted = "iv:auth:data";
-
-      try {
-        expect(() => decrypt(mockEncrypted)).toThrow("ENCRYPTION_KEY environment variable is not set");
-      } finally {
-        // Restore key for other tests
-        process.env.ENCRYPTION_KEY = currentKey;
-      }
+      const { encrypt, decrypt } = require("./encryption");
+      expect(() => encrypt("test")).toThrow("ENCRYPTION_KEY environment variable is not set");
+      expect(() => decrypt("a:b:c")).toThrow("ENCRYPTION_KEY environment variable is not set");
     });
+  });
 
-    test("throws an error for tampered payload (invalid auth tag)", () => {
-      const originalText = "sensitive data";
-      const encryptedData = encrypt(originalText);
-
-      // Tamper with the auth tag (middle part)
-      const parts = encryptedData.split(':');
-
-      // Modify a character in the auth tag hex
-      let authTag = parts[1];
-      const lastChar = authTag.charAt(authTag.length - 1);
-      const newChar = lastChar === 'a' ? 'b' : 'a';
-      authTag = authTag.slice(0, -1) + newChar;
-
-      const tamperedData = `${parts[0]}:${authTag}:${parts[2]}`;
-
-      expect(() => decrypt(tamperedData)).toThrow(); // crypto module will throw an error
-    });
-
-    test("works correctly with 64-character hex ENCRYPTION_KEY", () => {
-      const currentKey = process.env.ENCRYPTION_KEY;
-
-      // 64-character hex key (32 bytes)
+  describe("encrypt and decrypt", () => {
+    test("works with 64-character hex key", () => {
+      // 64 char hex string = 32 bytes
       const hexKey = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
       process.env.ENCRYPTION_KEY = hexKey;
+      const { encrypt, decrypt, isEncrypted } = require("./encryption");
 
-      try {
-        const text = "another secret";
-        const encrypted = encrypt(text);
-        expect(decrypt(encrypted)).toBe(text);
-      } finally {
-        process.env.ENCRYPTION_KEY = currentKey;
-      }
+      const plaintext = "Hello World! 123";
+      const encrypted = encrypt(plaintext);
+
+      expect(encrypted).not.toBe(plaintext);
+      expect(isEncrypted(encrypted)).toBe(true);
+
+      const decrypted = decrypt(encrypted);
+      expect(decrypted).toBe(plaintext);
+    });
+
+    test("works with shorter key (hashed to 32 bytes)", () => {
+      process.env.ENCRYPTION_KEY = "my-secret-key";
+      const { encrypt, decrypt, isEncrypted } = require("./encryption");
+
+      const plaintext = "Super secret data!";
+      const encrypted = encrypt(plaintext);
+
+      expect(encrypted).not.toBe(plaintext);
+      expect(isEncrypted(encrypted)).toBe(true);
+
+      const decrypted = decrypt(encrypted);
+      expect(decrypted).toBe(plaintext);
+    });
+
+    test("returns empty string as-is for encrypt", () => {
+      process.env.ENCRYPTION_KEY = "key";
+      const { encrypt } = require("./encryption");
+      expect(encrypt("")).toBe("");
+      expect(encrypt(null as any)).toBe(null as any);
+      expect(encrypt(undefined as any)).toBe(undefined as any);
+    });
+
+    test("returns empty string as-is for decrypt", () => {
+      process.env.ENCRYPTION_KEY = "key";
+      const { decrypt } = require("./encryption");
+      expect(decrypt("")).toBe("");
+      expect(decrypt(null as any)).toBe(null as any);
+      expect(decrypt(undefined as any)).toBe(undefined as any);
+    });
+
+    test("decrypt handles unencrypted data (migration fallback)", () => {
+      process.env.ENCRYPTION_KEY = "key";
+      const { decrypt } = require("./encryption");
+      const plainData = "not-encrypted-data";
+      // Doesn't contain ':'
+      expect(decrypt(plainData)).toBe(plainData);
+    });
+
+    test("decrypt throws on invalid format", () => {
+      process.env.ENCRYPTION_KEY = "key";
+      const { decrypt } = require("./encryption");
+      const invalidEncrypted = "invalid:format";
+      expect(() => decrypt(invalidEncrypted)).toThrow("Invalid encrypted data format");
+    });
+
+    test("decrypt throws on tampered data", () => {
+      process.env.ENCRYPTION_KEY = "key";
+      const { encrypt, decrypt } = require("./encryption");
+      const encrypted = encrypt("Secret Message");
+
+      const parts = encrypted.split(":");
+      // Modify the auth tag slightly
+      const originalAuthTag = parts[1];
+      // Flip the last character (hex: 0-9, a-f)
+      const lastChar = originalAuthTag[originalAuthTag.length - 1];
+      const newChar = lastChar === "0" ? "1" : "0";
+      parts[1] = originalAuthTag.slice(0, -1) + newChar;
+
+      const tampered = parts.join(":");
+
+      // Node crypto throws an error like "Unsupported state or unable to authenticate data"
+      expect(() => decrypt(tampered)).toThrow();
     });
   });
 
-  describe("isEncrypted()", () => {
-    test("returns false for empty string", () => {
-      expect(isEncrypted("")).toBe(false);
-    });
-
-    test("returns false for text without colons", () => {
-      expect(isEncrypted("plain text")).toBe(false);
-    });
-
-    test("returns false for text with wrong number of colons", () => {
-      expect(isEncrypted("part1:part2")).toBe(false);
-      expect(isEncrypted("p1:p2:p3:p4")).toBe(false);
-    });
-
-    test("returns true for valid format", () => {
+  describe("isEncrypted", () => {
+    test("returns true for valid encrypted format", () => {
+      const { isEncrypted } = require("./encryption");
       expect(isEncrypted("iv:authTag:encryptedData")).toBe(true);
     });
 
-    test("returns true for actual encrypted data", () => {
-      expect(isEncrypted(encrypt("hello"))).toBe(true);
+    test("returns false for invalid formats", () => {
+      const { isEncrypted } = require("./encryption");
+      expect(isEncrypted("not-encrypted")).toBe(false);
+      expect(isEncrypted("only:one-colon")).toBe(false);
+      expect(isEncrypted("too:many:colons:here")).toBe(false);
+      expect(isEncrypted("")).toBe(false);
+      expect(isEncrypted(null as any)).toBe(false);
+      expect(isEncrypted(undefined as any)).toBe(false);
     });
   });
 });
