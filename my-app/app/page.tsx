@@ -1,17 +1,15 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { useAuth } from '@/components/auth-provider'
 import { TaskTabs } from '@/components/task-tabs'
 import { TaskHeader } from '@/components/task-header'
 import { TaskNotes } from '@/components/task-notes'
 import { NewTaskDialog } from '@/components/new-task-dialog'
 import { CompleteDayDialog } from '@/components/complete-day-dialog'
 import { CloseTaskDialog } from '@/components/close-task-dialog'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { AppHeader } from '@/components/app-header'
 import { Button } from '@/components/ui/button'
-import { Plus, History, Settings, Users, LogOut, Clock } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface Task {
@@ -37,8 +35,6 @@ export default function HomePage() {
   const [isClosingTask, setIsClosingTask] = useState(false)
   const [isCompletingDay, setIsCompletingDay] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const { user, logout } = useAuth()
-  const router = useRouter()
 
   const fetchTasks = useCallback(async () => {
     try {
@@ -218,69 +214,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
-      {/* Header */}
-      <header className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 px-4 py-3 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-sky-500/10 text-sky-500">
-              <Clock className="w-5 h-5" />
-            </div>
-            <h1 className="text-xl font-bold">Time Tracker</h1>
-          </div>
-          <span className="text-sm text-slate-500 dark:text-slate-400 hidden sm:inline">
-            Welcome, {user?.username}
-          </span>
-        </div>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.push('/history')}
-            className="hidden sm:flex"
-          >
-            <History className="w-4 h-4 mr-2" />
-            History
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.push('/history')}
-            className="sm:hidden"
-            aria-label="History"
-          >
-            <History className="w-4 h-4" />
-          </Button>
-          {user?.isAdmin && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push('/admin')}
-              className="hidden sm:flex"
-            >
-              <Users className="w-4 h-4 mr-2" />
-              Admin
-            </Button>
-          )}
-          <ThemeToggle />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.push('/settings')}
-            className="hidden sm:flex"
-          >
-            <Settings className="w-4 h-4 mr-2" />
-            Settings
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={logout}
-          >
-            <LogOut className="w-4 h-4 sm:mr-2" />
-            <span className="hidden sm:inline">Logout</span>
-          </Button>
-        </div>
-      </header>
+      <AppHeader />
 
       {/* Task Tabs */}
       <div className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 flex-shrink-0">
