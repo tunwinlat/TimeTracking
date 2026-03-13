@@ -1,12 +1,9 @@
 import { RateLimiterMemory } from 'rate-limiter-flexible'
 
-// Login rate limiter: 5 attempts per 15 minutes, block for 2 hours
 export const loginRateLimiter = new RateLimiterMemory({
-  keyPrefix: 'login_fail',
-  points: 5,
-  duration: 60 * 15, // 15 minutes
-  blockDuration: 60 * 60 * 2, // Block for 2 hours
-})
+  points: 5, // 5 requests
+  duration: 60 * 15, // per 15 minutes
+});
 
 // IP-based rate limiter for login: 20 attempts per 15 minutes
 export const loginIpRateLimiter = new RateLimiterMemory({
