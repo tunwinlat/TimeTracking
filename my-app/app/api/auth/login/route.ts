@@ -10,7 +10,10 @@ const DUMMY_HASH = '$2a$12$abcdefghijklmnopqrstuuxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 export async function POST(request: NextRequest) {
   try {
     // Get client IP for rate limiting
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+    // Prioritize request.ip, then the last IP in x-forwarded-for (appended by proxy), then x-real-ip
+    const forwardedFor = request.headers.get('x-forwarded-for')
+    const ip = request.ip ||
+               (forwardedFor ? forwardedFor.split(',').pop()?.trim() : undefined) ||
                request.headers.get('x-real-ip') || 
                'unknown'
 
