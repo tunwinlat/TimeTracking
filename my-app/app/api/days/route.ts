@@ -109,41 +109,47 @@ export async function POST(request: NextRequest) {
     })
 
     // Complete all tasks immediately (no Craft sync yet)
-    const completedTasks = []
     const craftConfig = activeTasks[0]?.user.craftConfig
-    const tasksToSync: Array<{ task: any; finalDuration: number }> = []
 
-    for (const task of activeTasks) {
-      let finalDuration = task.totalDuration
+    const updateResults = await Promise.all(
+      activeTasks.map(async (task) => {
+        let finalDuration = task.totalDuration
 
-      // Add any running time
-      if (task.isRunning && task.lastResumedAt) {
-        finalDuration += Math.floor(
-          (now.getTime() - task.lastResumedAt.getTime()) / 1000
-        )
-      }
+        // Add any running time
+        if (task.isRunning && task.lastResumedAt) {
+          finalDuration += Math.floor(
+            (now.getTime() - task.lastResumedAt.getTime()) / 1000
+          )
+        }
 
-      // Complete the task immediately
-      const completedTask = await prisma.task.update({
-        where: { id: task.id },
-        data: {
-          status: 'COMPLETED',
-          endedAt: now,
-          totalDuration: finalDuration,
-          isRunning: false,
-          isCurrent: false,
-          dayId: day.id,
-          craftSyncStatus: craftConfig?.isActive ? 'pending' : 'synced',
-        },
+        // Complete the task immediately
+        const completedTask = await prisma.task.update({
+          where: { id: task.id },
+          data: {
+            status: 'COMPLETED',
+            endedAt: now,
+            totalDuration: finalDuration,
+            isRunning: false,
+            isCurrent: false,
+            dayId: day.id,
+            craftSyncStatus: craftConfig?.isActive ? 'pending' : 'synced',
+          },
+        })
+
+        let taskToSync = null
+        // Queue for background Craft sync
+        if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey && craftConfig.folderId) {
+          taskToSync = { task: { ...task, id: task.id }, finalDuration }
+        }
+
+        return { completedTask, taskToSync }
       })
+    )
 
-      completedTasks.push(completedTask)
-
-      // Queue for background Craft sync
-      if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey && craftConfig.folderId) {
-        tasksToSync.push({ task: { ...task, id: task.id }, finalDuration })
-      }
-    }
+    const completedTasks = updateResults.map((res) => res.completedTask)
+    const tasksToSync: Array<{ task: any; finalDuration: number }> = updateResults
+      .map((res) => res.taskToSync)
+      .filter((t): t is { task: any; finalDuration: number } => t !== null)
 
     // Trigger Craft sync in background (fire and forget)
     if (tasksToSync.length > 0 && craftConfig) {
