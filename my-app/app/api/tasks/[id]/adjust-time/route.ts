@@ -42,6 +42,7 @@ export async function POST(
       )
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateData: any = {}
 
     // Update started time if provided

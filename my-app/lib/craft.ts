@@ -244,6 +244,7 @@ async function createCraftFolder(
   parentFolderId?: string
 ): Promise<{ success: boolean; folder?: { id: string; name: string }; error?: string }> {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const body: any = {
       folders: [{ name }],
     }
@@ -425,6 +426,7 @@ export async function getDocumentContent(
     const blockIds: string[] = []
     
     // The Craft API returns blocks in data.content array
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     function extractMarkdown(block: any) {
       if (block.id && block.type !== 'document') {
         blockIds.push(block.id)

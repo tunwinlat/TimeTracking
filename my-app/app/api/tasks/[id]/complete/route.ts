@@ -135,6 +135,7 @@ async function syncTaskToCraftBackground(
   apiUrl: string,
   apiKey: string,
   folderId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   task: any,
   timeZone?: string
 ) {

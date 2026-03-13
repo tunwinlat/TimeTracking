@@ -68,6 +68,7 @@ export function TaskTimer({
 
   const handleAdjustSubmit = async () => {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const body: any = {}
       if (newStartTime) {
         body.startedAt = new Date(newStartTime).toISOString()

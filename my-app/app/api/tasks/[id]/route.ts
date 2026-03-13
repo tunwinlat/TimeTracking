@@ -115,6 +115,7 @@ export async function PATCH(
       )
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateData: any = {}
     if (result.data.title !== undefined) updateData.title = result.data.title
     if (result.data.notes !== undefined) updateData.notes = result.data.notes

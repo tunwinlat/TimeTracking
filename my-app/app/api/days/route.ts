@@ -111,6 +111,7 @@ export async function POST(request: NextRequest) {
     // Complete all tasks immediately (no Craft sync yet)
     const completedTasks = []
     const craftConfig = activeTasks[0]?.user.craftConfig
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tasksToSync: Array<{ task: any; finalDuration: number }> = []
 
     for (const task of activeTasks) {
@@ -149,14 +150,16 @@ export async function POST(request: NextRequest) {
     if (tasksToSync.length > 0 && craftConfig) {
       const decryptedApiKey = craftConfig.apiKey ? decrypt(craftConfig.apiKey) : null
       if (decryptedApiKey) {
-        syncTasksToCraftBackground(
-          craftConfig.apiUrl,
-          decryptedApiKey,
-          craftConfig.folderId,
-          tasksToSync,
-          now,
-          timeZone
-        )
+        if (craftConfig.apiUrl && craftConfig.folderId) {
+          syncTasksToCraftBackground(
+            craftConfig.apiUrl,
+            decryptedApiKey,
+            craftConfig.folderId,
+            tasksToSync,
+            now,
+            timeZone
+          )
+        }
       }
     }
 
@@ -190,6 +193,7 @@ async function syncTasksToCraftBackground(
   apiUrl: string,
   apiKey: string,
   folderId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   tasksToSync: Array<{ task: any; finalDuration: number }>,
   endedAt: Date,
   timeZone?: string

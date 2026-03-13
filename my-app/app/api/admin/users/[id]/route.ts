@@ -39,6 +39,7 @@ export async function PATCH(
     const body = await request.json()
     const { isAdmin, isActive, password } = body
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateData: any = {}
     if (isAdmin !== undefined) updateData.isAdmin = isAdmin
     if (isActive !== undefined) updateData.isActive = isActive

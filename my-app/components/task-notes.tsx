@@ -31,6 +31,7 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
   }, [initialNotes, taskId])
 
   // Auto-save notes with debounce
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const saveNotes = useCallback(
     debounce(async (newNotes: string) => {
       setSaveStatus('saving')

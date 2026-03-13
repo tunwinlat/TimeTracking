@@ -36,7 +36,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [isCheckingSetup, setIsCheckingSetup] = useState(true)
   const router = useRouter()
-  const { login } = useAuth()
+  const { checkAuth } = useAuth()
 
   useEffect(() => {
     // Check if setup is needed
@@ -59,7 +59,20 @@ export default function LoginPage() {
     setIsLoading(true)
 
     try {
-      await login(username, password)
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Login failed');
+      }
+
+      await checkAuth()
       toast.success('Logged in successfully')
       router.push('/')
     } catch (error) {

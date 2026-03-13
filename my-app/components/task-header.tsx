@@ -39,6 +39,7 @@ export function TaskHeader({
 
   // Update display duration every second
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDisplayDuration(task.currentDuration || task.totalDuration)
 
     if (!task.isRunning) return

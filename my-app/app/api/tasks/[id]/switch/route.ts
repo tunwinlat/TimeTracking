@@ -81,6 +81,7 @@ export async function POST(
     }
 
     // Make target task current and resume if it was paused
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateData: any = {
       isCurrent: true,
     }

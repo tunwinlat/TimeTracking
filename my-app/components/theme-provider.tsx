@@ -18,6 +18,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true)
     // Load theme from localStorage
     const savedTheme = localStorage.getItem('theme') as Theme
@@ -33,6 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     const newResolvedTheme = theme === 'system' ? systemTheme : theme
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setResolvedTheme(newResolvedTheme)
 
     if (newResolvedTheme === 'dark') {

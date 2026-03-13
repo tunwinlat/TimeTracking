@@ -84,7 +84,7 @@ export function TaskTabs({ tasks, currentTaskId, onSwitchTask, onNewTask, onRetr
                     </span>
                   )}
                   {task.craftSyncStatus === 'synced' && (
-                    <CheckCircle className="w-3 h-3 text-green-500" title="Synced to Craft" />
+                    <CheckCircle className="w-3 h-3 text-green-500" />
                   )}
                 </div>
               </button>

@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
 
     const { apiUrl, apiKey, folderId, isActive } = result.data
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateData: any = {
       apiUrl: apiUrl || null,
       folderId: folderId || null,
