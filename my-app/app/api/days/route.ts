@@ -197,65 +197,67 @@ async function syncTasksToCraftBackground(
   try {
     const { syncTaskToCraft, getDocumentContent } = await import('@/lib/craft')
 
-    for (const { task, finalDuration } of tasksToSync) {
-      try {
-        // Get existing content and block IDs if document exists
-        let existingContent = ''
-        let existingBlockIds: string[] | undefined
-        if (task.craftDocId) {
-          const contentResult = await getDocumentContent(apiUrl, apiKey, task.craftDocId)
-          if (contentResult.success) {
-            existingContent = contentResult.content || ''
-            existingBlockIds = contentResult.blockIds
+    await Promise.allSettled(
+      tasksToSync.map(async ({ task, finalDuration }) => {
+        try {
+          // Get existing content and block IDs if document exists
+          let existingContent = ''
+          let existingBlockIds: string[] | undefined
+          if (task.craftDocId) {
+            const contentResult = await getDocumentContent(apiUrl, apiKey, task.craftDocId)
+            if (contentResult.success) {
+              existingContent = contentResult.content || ''
+              existingBlockIds = contentResult.blockIds
+            }
           }
+
+          const craftResult = await syncTaskToCraft(
+            apiUrl,
+            apiKey,
+            folderId,
+            {
+              ...task,
+              totalDuration: finalDuration,
+              endedAt,
+            },
+            task.craftDocId || undefined,
+            existingContent,
+            timeZone,
+            false, // updateMode = false for new completions
+            existingBlockIds
+          )
+
+          // Update task with sync result
+          await prisma.task.update({
+            where: { id: task.id },
+            data: craftResult.success
+              ? {
+                  craftDocId: craftResult.docId,
+                  craftDocUrl: craftResult.docUrl,
+                  craftFolderId: craftResult.folderId,
+                  craftSyncedAt: new Date(),
+                  craftSyncStatus: 'synced',
+                  craftSyncError: null,
+                }
+              : {
+                  craftSyncStatus: 'failed',
+                  craftSyncError: craftResult.error || 'Unknown error',
+                },
+          })
+        } catch (error) {
+          console.error('Background Craft sync error for task:', task.id, error)
+
+          // Mark as failed
+          await prisma.task.update({
+            where: { id: task.id },
+            data: {
+              craftSyncStatus: 'failed',
+              craftSyncError: error instanceof Error ? error.message : 'Unknown error',
+            },
+          })
         }
-
-        const craftResult = await syncTaskToCraft(
-          apiUrl,
-          apiKey,
-          folderId,
-          {
-            ...task,
-            totalDuration: finalDuration,
-            endedAt,
-          },
-          task.craftDocId || undefined,
-          existingContent,
-          timeZone,
-          false, // updateMode = false for new completions
-          existingBlockIds
-        )
-
-        // Update task with sync result
-        await prisma.task.update({
-          where: { id: task.id },
-          data: craftResult.success
-            ? {
-                craftDocId: craftResult.docId,
-                craftDocUrl: craftResult.docUrl,
-                craftFolderId: craftResult.folderId,
-                craftSyncedAt: new Date(),
-                craftSyncStatus: 'synced',
-                craftSyncError: null,
-              }
-            : {
-                craftSyncStatus: 'failed',
-                craftSyncError: craftResult.error || 'Unknown error',
-              },
-        })
-      } catch (error) {
-        console.error('Background Craft sync error for task:', task.id, error)
-        
-        // Mark as failed
-        await prisma.task.update({
-          where: { id: task.id },
-          data: {
-            craftSyncStatus: 'failed',
-            craftSyncError: error instanceof Error ? error.message : 'Unknown error',
-          },
-        })
-      }
-    }
+      })
+    )
   } catch (error) {
     console.error('Background sync error:', error)
   }
