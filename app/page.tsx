@@ -90,16 +90,6 @@ export default function HomePage() {
     fetchProjects()
   }, [fetchTasks, fetchProjects])
 
-  // Refresh current task duration periodically
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (currentTask?.isRunning) {
-        fetchTasks()
-      }
-    }, 5000)
-    return () => clearInterval(interval)
-  }, [currentTask, fetchTasks])
-
   const handleSelectProject = useCallback((projectId: ProjectFilter) => {
     setSelectedProjectId(projectId)
     setActiveTab('tasks') // reset to tasks tab when switching projects
