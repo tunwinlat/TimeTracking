@@ -64,6 +64,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
+    
     const result = taskSchema.safeParse(body)
 
     if (!result.success) {
