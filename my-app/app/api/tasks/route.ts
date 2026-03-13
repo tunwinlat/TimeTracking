@@ -68,10 +68,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    console.log('Request body:', body)
     
     const result = taskSchema.safeParse(body)
-    console.log('Validation result:', result.success)
 
     if (!result.success) {
       return NextResponse.json(
