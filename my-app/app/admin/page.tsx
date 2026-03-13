@@ -24,12 +24,16 @@ export default function AdminPage() {
   })
   const router = useRouter()
 
+  const [, setSettings] = useState<unknown>(null)
+  const [error, setError] = useState<string | null>(null)
+
   useEffect(() => {
     if (user && !user.isAdmin) {
       router.push('/')
       return
     }
     fetchUsers()
+    fetchSettings()
   }, [user, router])
 
   const fetchUsers = async () => {
@@ -38,10 +42,25 @@ export default function AdminPage() {
       if (!response.ok) throw new Error('Failed to fetch users')
       const data = await response.json()
       setUsers(data.users)
-    } catch (error) {
+    } catch (err) {
+      console.error(err)
       toast.error('Failed to load users')
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const fetchSettings = async () => {
+    try {
+      const response = await fetch("/api/settings");
+      if (!response.ok) throw new Error("Failed to fetch settings");
+      const data = await response.json();
+      setSettings(data);
+    } catch (err) {
+      setError("Failed to load settings");
+      console.error(err);
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -56,16 +75,16 @@ export default function AdminPage() {
       })
 
       if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || 'Failed to create user')
+        const errObj = await response.json()
+        throw new Error(errObj.error || 'Failed to create user')
       }
 
       toast.success('User created successfully')
       setNewUser({ username: '', email: '', password: '', isAdmin: false })
       setIsCreateOpen(false)
       fetchUsers()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to create user')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create user')
     } finally {
       setIsLoading(false)
     }
@@ -83,7 +102,8 @@ export default function AdminPage() {
 
       toast.success(`User ${isActive ? 'activated' : 'deactivated'}`)
       fetchUsers()
-    } catch (error) {
+    } catch (err) {
+      console.error(err)
       toast.error('Failed to update user')
     }
   }
@@ -100,7 +120,8 @@ export default function AdminPage() {
 
       toast.success('User deleted successfully')
       fetchUsers()
-    } catch (error) {
+    } catch (err) {
+      console.error(err)
       toast.error('Failed to delete user')
     }
   }
@@ -132,6 +153,7 @@ export default function AdminPage() {
 
       {/* Content */}
       <main className="p-4 max-w-4xl mx-auto">
+        {error && <div role="alert" className="text-red-500 mb-4">{error}</div>}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
