@@ -35,10 +35,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isCheckingSetup, setIsCheckingSetup] = useState(true)
+  const [siteTitle, setSiteTitle] = useState('Professional Services Dashboard')
   const router = useRouter()
   const { login } = useAuth()
 
   useEffect(() => {
+    fetch('/api/settings')
+      .then(res => res.json())
+      .then(data => { if (data.siteTitle) setSiteTitle(data.siteTitle) })
+      .catch(() => {})
+
     // Check if setup is needed
     fetch('/api/auth/setup')
       .then(res => res.json())
@@ -86,7 +92,7 @@ export default function LoginPage() {
               <ClockLogo className="w-10 h-10" />
             </div>
           </div>
-          <CardTitle className="text-2xl">Time Tracker</CardTitle>
+          <CardTitle className="text-2xl">{siteTitle}</CardTitle>
           <CardDescription>Sign in to track your work time</CardDescription>
         </CardHeader>
         <CardContent>

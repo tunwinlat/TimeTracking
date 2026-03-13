@@ -156,9 +156,9 @@ export async function POST(request: NextRequest) {
       const decryptedApiKey = craftConfig.apiKey ? decrypt(craftConfig.apiKey) : null
       if (decryptedApiKey) {
         syncTasksToCraftBackground(
-          craftConfig.apiUrl,
+          craftConfig.apiUrl ?? '',
           decryptedApiKey,
-          craftConfig.folderId,
+          craftConfig.folderId ?? '',
           tasksToSync,
           now,
           timeZone

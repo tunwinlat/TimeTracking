@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,14 @@ import { History, Settings, Users, LogOut, Clock } from 'lucide-react'
 export function AppHeader() {
   const { user, logout } = useAuth()
   const router = useRouter()
+  const [siteTitle, setSiteTitle] = useState('Professional Services Dashboard')
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then(res => res.json())
+      .then(data => { if (data.siteTitle) setSiteTitle(data.siteTitle) })
+      .catch(() => {})
+  }, [])
 
   return (
     <header className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 px-4 py-3 flex items-center justify-between flex-shrink-0">
@@ -17,7 +26,7 @@ export function AppHeader() {
           <div className="p-1.5 rounded-lg bg-sky-500/10 text-sky-500">
             <Clock className="w-5 h-5" />
           </div>
-          <h1 className="text-xl font-bold">Time Tracker</h1>
+          <h1 className="text-xl font-bold">{siteTitle}</h1>
         </div>
         <span className="text-sm text-slate-500 dark:text-slate-400 hidden sm:inline">
           Welcome, {user?.username}

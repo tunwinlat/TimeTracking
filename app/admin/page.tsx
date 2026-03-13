@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, Plus, UserCog } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { ArrowLeft, Plus, UserCog, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { User } from './types'
 import { UserList } from './user-list'
@@ -16,6 +18,8 @@ export default function AdminPage() {
   const [users, setUsers] = useState<User[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [siteTitle, setSiteTitle] = useState('')
+  const [isSavingTitle, setIsSavingTitle] = useState(false)
   const router = useRouter()
 
   const fetchUsers = useCallback(async () => {
@@ -31,13 +35,42 @@ export default function AdminPage() {
     }
   }, [])
 
+  const fetchSiteTitle = useCallback(async () => {
+    try {
+      const response = await fetch('/api/settings')
+      const data = await response.json()
+      setSiteTitle(data.siteTitle ?? '')
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const handleSaveTitle = async () => {
+    if (!siteTitle.trim()) return
+    setIsSavingTitle(true)
+    try {
+      const response = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ siteTitle }),
+      })
+      if (!response.ok) throw new Error('Failed to save')
+      toast.success('Site title updated')
+    } catch {
+      toast.error('Failed to update site title')
+    } finally {
+      setIsSavingTitle(false)
+    }
+  }
+
   useEffect(() => {
     if (user && !user.isAdmin) {
       router.push('/')
       return
     }
     fetchUsers()
-  }, [user, router, fetchUsers])
+    fetchSiteTitle()
+  }, [user, router, fetchUsers, fetchSiteTitle])
 
   const handleToggleActive = async (userId: string, isActive: boolean) => {
     try {
@@ -99,7 +132,34 @@ export default function AdminPage() {
       </header>
 
       {/* Content */}
-      <main className="p-4 max-w-4xl mx-auto">
+      <main className="p-4 max-w-4xl mx-auto space-y-4">
+        {/* Site Settings */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings2 className="w-5 h-5" />
+              Site Settings
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-end gap-3 max-w-md">
+              <div className="flex-1 space-y-2">
+                <Label htmlFor="site-title">Site Title</Label>
+                <Input
+                  id="site-title"
+                  value={siteTitle}
+                  onChange={(e) => setSiteTitle(e.target.value)}
+                  placeholder="Professional Services Dashboard"
+                />
+              </div>
+              <Button onClick={handleSaveTitle} disabled={isSavingTitle || !siteTitle.trim()}>
+                {isSavingTitle ? 'Saving...' : 'Save'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Users */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

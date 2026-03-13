@@ -17,9 +17,8 @@ export async function middleware(request: NextRequest) {
 
   // Get client IP
   const forwardedFor = request.headers.get('x-forwarded-for')
-  const ip = request.ip ||
-             (forwardedFor ? forwardedFor.split(',').pop()?.trim() : undefined) ||
-             request.headers.get('x-real-ip') || 
+  const ip = (forwardedFor ? forwardedFor.split(',').pop()?.trim() : undefined) ||
+             request.headers.get('x-real-ip') ||
              'unknown'
 
   const path = request.nextUrl.pathname

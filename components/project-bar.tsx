@@ -1,7 +1,6 @@
 'use client'
 
-import { FolderPlus, Folder, X, Inbox } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { FolderPlus, Inbox, MoreHorizontal, Trash2, AlertTriangle, ArchiveRestore } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   Tooltip,
@@ -14,7 +13,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreHorizontal, Pencil, Trash2, AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -27,6 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { ArchivedProjectsDialog } from '@/components/archived-projects-dialog'
 
 export interface Project {
   id: string
@@ -54,19 +53,27 @@ export function ProjectBar({
 }: ProjectBarProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [projectToDelete, setProjectToDelete] = useState<{ id: string; name: string } | null>(null)
+  const [isArchivedOpen, setIsArchivedOpen] = useState(false)
 
   const handleDelete = async () => {
     if (!projectToDelete) return
     const { id: projectId, name: projectName } = projectToDelete
-    
+
     setDeletingId(projectId)
     setProjectToDelete(null)
-    
+
     try {
-      const res = await fetch(`/api/projects/${projectId}`, { method: 'DELETE' })
+      const res = await fetch(`/api/projects/${projectId}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+      })
       if (!res.ok) throw new Error('Failed to archive project')
-      toast.success(`Project "${projectName}" archived`)
-      // If we were viewing this project, switch to no-project view
+      const data = await res.json()
+      const completedMsg = data.completedTasks > 0
+        ? ` ${data.completedTasks} task${data.completedTasks !== 1 ? 's' : ''} completed.`
+        : ''
+      toast.success(`Project "${projectName}" archived.${completedMsg}`)
       if (selectedProjectId === projectId) {
         onSelectProject('none')
       }
@@ -158,7 +165,7 @@ export function ProjectBar({
         )
       })}
 
-      {/* Add project button */}
+      {/* New Project button */}
       <button
         onClick={onNewProject}
         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 hover:border-slate-400 dark:hover:border-slate-500"
@@ -168,22 +175,41 @@ export function ProjectBar({
         <span>New Project</span>
       </button>
 
+      {/* Archived Projects button */}
+      <Tooltip delayDuration={300}>
+        <TooltipTrigger asChild>
+          <button
+            onClick={() => setIsArchivedOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-800"
+            aria-label="View archived projects"
+          >
+            <ArchiveRestore className="w-3.5 h-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Archived projects</TooltipContent>
+      </Tooltip>
+
       {/* Archive Confirmation Dialog */}
       <AlertDialog open={!!projectToDelete} onOpenChange={(open) => !open && setProjectToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-red-500" />
+              <AlertTriangle className="w-5 h-5 text-amber-500" />
               Archive Project?
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to archive <strong>"{projectToDelete?.name}"</strong>? 
-              This will remove the project from your list, but all associated tasks will remain intact.
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+                <p>
+                  Are you sure you want to archive <strong className="text-slate-900 dark:text-slate-100">"{projectToDelete?.name}"</strong>?
+                </p>
+                <p>All active tasks in this project will be <strong>automatically completed</strong> and saved to history. The project can be restored later from the archived projects list.</p>
+                <p className="text-slate-500">Risks associated with this project will be preserved and restored when you bring the project back.</p>
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={handleDelete}
               className="bg-red-600 hover:bg-red-700 text-white"
             >
@@ -192,6 +218,15 @@ export function ProjectBar({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Archived Projects Dialog */}
+      <ArchivedProjectsDialog
+        open={isArchivedOpen}
+        onOpenChange={setIsArchivedOpen}
+        onRestored={() => {
+          onProjectsChanged()
+        }}
+      />
     </div>
   )
 }

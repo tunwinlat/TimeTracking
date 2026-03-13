@@ -5,11 +5,15 @@ import { TaskTabs } from '@/components/task-tabs'
 import { TaskHeader } from '@/components/task-header'
 import { TaskNotes } from '@/components/task-notes'
 import { NewTaskDialog } from '@/components/new-task-dialog'
+import { NewProjectDialog } from '@/components/new-project-dialog'
+import { ProjectBar, type Project, type ProjectFilter } from '@/components/project-bar'
 import { CompleteDayDialog } from '@/components/complete-day-dialog'
 import { CloseTaskDialog } from '@/components/close-task-dialog'
 import { AppHeader } from '@/components/app-header'
+import { RiskManagement } from '@/components/risk-management'
 import { Button } from '@/components/ui/button'
-import { Plus } from 'lucide-react'
+import { Plus, ShieldAlert, ListTodo } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 
 interface Task {
@@ -24,32 +28,51 @@ interface Task {
   currentDuration?: number
   craftSyncStatus?: string
   craftSyncError?: string
+  projectId?: string | null
+  project?: { id: string; name: string; color: string } | null
 }
 
 export default function HomePage() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [currentTask, setCurrentTask] = useState<Task | null>(null)
+  const [projects, setProjects] = useState<Project[]>([])
+  const [selectedProjectId, setSelectedProjectId] = useState<ProjectFilter>('none')
+  const [activeTab, setActiveTab] = useState<'tasks' | 'risks'>('tasks')
   const [isNewTaskOpen, setIsNewTaskOpen] = useState(false)
+  const [isNewProjectOpen, setIsNewProjectOpen] = useState(false)
   const [isCompleteDayOpen, setIsCompleteDayOpen] = useState(false)
   const [isCloseTaskOpen, setIsCloseTaskOpen] = useState(false)
   const [isClosingTask, setIsClosingTask] = useState(false)
   const [isCompletingDay, setIsCompletingDay] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
 
+  const fetchProjects = useCallback(async () => {
+    try {
+      const res = await fetch('/api/projects')
+      if (res.status === 401) return
+      if (!res.ok) return
+      const data = await res.json()
+      setProjects(data.projects ?? [])
+    } catch {
+      // silently fail
+    }
+  }, [])
+
   const fetchTasks = useCallback(async () => {
     try {
-      // ⚡ Bolt: Run independent API requests in parallel to reduce network wait time
       const [tasksRes, currentTaskRes] = await Promise.all([
         fetch('/api/tasks'),
-        fetch('/api/tasks/current')
+        fetch('/api/tasks/current'),
       ])
 
+      // Silently ignore auth errors — AuthProvider handles the redirect
+      if (tasksRes.status === 401 || currentTaskRes.status === 401) return
       if (!tasksRes.ok) throw new Error('Failed to fetch tasks')
       if (!currentTaskRes.ok) throw new Error('Failed to fetch current task')
 
       const [tasksData, currentTaskData] = await Promise.all([
         tasksRes.json(),
-        currentTaskRes.json()
+        currentTaskRes.json(),
       ])
 
       setTasks(tasksData.tasks)
@@ -64,7 +87,8 @@ export default function HomePage() {
 
   useEffect(() => {
     fetchTasks()
-  }, [fetchTasks])
+    fetchProjects()
+  }, [fetchTasks, fetchProjects])
 
   // Refresh current task duration periodically
   useEffect(() => {
@@ -72,43 +96,52 @@ export default function HomePage() {
       if (currentTask?.isRunning) {
         fetchTasks()
       }
-    }, 5000) // Refresh every 5 seconds
-
+    }, 5000)
     return () => clearInterval(interval)
   }, [currentTask, fetchTasks])
 
+  const handleSelectProject = useCallback((projectId: ProjectFilter) => {
+    setSelectedProjectId(projectId)
+    setActiveTab('tasks') // reset to tasks tab when switching projects
+  }, [])
+
+  // Client-side task filtering by selected project
+  const filteredTasks = tasks.filter((task) => {
+    if (selectedProjectId === null) return true
+    if (selectedProjectId === 'none') return !task.projectId
+    return task.projectId === selectedProjectId
+  })
+
+  const selectedProject = selectedProjectId && selectedProjectId !== 'none'
+    ? projects.find(p => p.id === selectedProjectId) ?? null
+    : null
+
   const handleSwitchTask = async (taskId: string) => {
     try {
-      const response = await fetch(`/api/tasks/${taskId}/switch`, {
-        method: 'POST',
-      })
+      const response = await fetch(`/api/tasks/${taskId}/switch`, { method: 'POST' })
       if (!response.ok) throw new Error('Failed to switch task')
       await fetchTasks()
       toast.success('Switched to task')
-    } catch (error) {
+    } catch {
       toast.error('Failed to switch task')
     }
   }
 
   const handlePauseToggle = async () => {
     if (!currentTask) return
-
     try {
       const endpoint = currentTask.isRunning ? 'pause' : 'resume'
-      const response = await fetch(`/api/tasks/${currentTask.id}/${endpoint}`, {
-        method: 'POST',
-      })
+      const response = await fetch(`/api/tasks/${currentTask.id}/${endpoint}`, { method: 'POST' })
       if (!response.ok) throw new Error(`Failed to ${endpoint} task`)
       await fetchTasks()
       toast.success(currentTask.isRunning ? 'Task paused' : 'Task resumed')
-    } catch (error) {
+    } catch {
       toast.error('Failed to update task')
     }
   }
 
   const handleCloseTask = async () => {
     if (!currentTask || isClosingTask) return
-
     setIsClosingTask(true)
     try {
       const response = await fetch(`/api/tasks/${currentTask.id}/complete`, {
@@ -120,19 +153,11 @@ export default function HomePage() {
         const errorData = await response.json()
         throw new Error(errorData.error || 'Failed to close task')
       }
-      
       const data = await response.json()
-      
-      // Close dialog immediately after server confirms
       setIsCloseTaskOpen(false)
-      
       let message = 'Task completed successfully'
-      if (data.craftSync?.success) {
-        message += ' and synced to Craft'
-      } else if (data.craftSync?.error) {
-        message += ` (Craft sync: ${data.craftSync.error})`
-      }
-      
+      if (data.craftSync?.success) message += ' and synced to Craft'
+      else if (data.craftSync?.error) message += ` (Craft sync: ${data.craftSync.error})`
       toast.success(message)
       await fetchTasks()
     } catch (error) {
@@ -144,7 +169,6 @@ export default function HomePage() {
 
   const handleCompleteDay = async () => {
     if (isCompletingDay) return
-    
     setIsCompletingDay(true)
     try {
       const response = await fetch('/api/days', {
@@ -154,26 +178,17 @@ export default function HomePage() {
       })
       if (!response.ok) throw new Error('Failed to complete day')
       const data = await response.json()
-      
       setIsCompleteDayOpen(false)
-      
       let message = 'Day completed successfully'
-      if (data.craftSync?.success) {
-        message += ` (${data.craftSync.count} tasks synced to Craft)`
-      }
-      
+      if (data.craftSync?.success) message += ` (${data.craftSync.count} tasks synced to Craft)`
       toast.success(message)
       setTasks([])
       setCurrentTask(null)
-    } catch (error) {
+    } catch {
       toast.error('Failed to complete day')
     } finally {
       setIsCompletingDay(false)
     }
-  }
-
-  const handleTaskCreated = async () => {
-    await fetchTasks()
   }
 
   const handleRetrySync = async (taskId: string) => {
@@ -184,20 +199,13 @@ export default function HomePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       })
-      
       if (!response.ok) {
         const data = await response.json()
         throw new Error(data.error || 'Sync failed')
       }
-      
       const data = await response.json()
-      
-      if (data.success) {
-        toast.success('Synced to Craft successfully')
-      } else {
-        toast.error(data.error || 'Sync failed')
-      }
-      
+      if (data.success) toast.success('Synced to Craft successfully')
+      else toast.error(data.error || 'Sync failed')
       await fetchTasks()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Sync failed')
@@ -216,24 +224,94 @@ export default function HomePage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
       <AppHeader />
 
-      {/* Task Tabs */}
+      {/* Project Bar */}
       <div className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 flex-shrink-0">
         <div className="px-4 py-2">
-          <TaskTabs
-            tasks={tasks}
-            currentTaskId={currentTask?.id}
-            onSwitchTask={handleSwitchTask}
-            onNewTask={() => setIsNewTaskOpen(true)}
-            onRetrySync={handleRetrySync}
+          <ProjectBar
+            projects={projects}
+            selectedProjectId={selectedProjectId}
+            onSelectProject={handleSelectProject}
+            onNewProject={() => setIsNewProjectOpen(true)}
+            onProjectsChanged={() => {
+              fetchProjects()
+              fetchTasks()
+            }}
           />
         </div>
       </div>
 
-      {/* Main Content - Vertical Layout */}
+      {/* Task Tabs + Tasks/Risks switcher */}
+      <div className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 flex-shrink-0">
+        <div className="px-4 py-2 flex items-center justify-between gap-4">
+          <div className="flex-1 overflow-hidden">
+            <TaskTabs
+              tasks={filteredTasks}
+              currentTaskId={currentTask?.id}
+              onSwitchTask={handleSwitchTask}
+              onNewTask={() => setIsNewTaskOpen(true)}
+              onRetrySync={handleRetrySync}
+            />
+          </div>
+
+          {/* Tasks / Risks tab switcher — only visible when a project is selected */}
+          {selectedProjectId && selectedProjectId !== 'none' && (
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md border dark:border-slate-700 flex-shrink-0">
+              <button
+                onClick={() => setActiveTab('tasks')}
+                className={cn(
+                  'px-2.5 py-1 rounded text-xs font-bold transition-all flex items-center gap-1.5',
+                  activeTab === 'tasks'
+                    ? 'bg-white dark:bg-slate-700 shadow-sm text-sky-600 dark:text-sky-400'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                )}
+              >
+                <ListTodo className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Tasks</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('risks')}
+                className={cn(
+                  'px-2.5 py-1 rounded text-xs font-bold transition-all flex items-center gap-1.5',
+                  activeTab === 'risks'
+                    ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                )}
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Risks</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Main Content */}
       <main className="flex-1 p-4 overflow-auto">
-        {currentTask ? (
+        {selectedProjectId && selectedProjectId !== 'none' && activeTab === 'risks' ? (
+          <div className="max-w-6xl mx-auto">
+            <RiskManagement
+              projectId={selectedProjectId as string}
+              projectName={projects.find(p => p.id === selectedProjectId)?.name}
+              onTasksChanged={() => {
+                fetchTasks()
+                setActiveTab('tasks') // switch to tasks to show the running timer
+              }}
+            />
+          </div>
+        ) : currentTask ? (
           <div className="max-w-4xl mx-auto space-y-4">
-            {/* Task Header with Title, Timer, and Action Buttons */}
+            {/* Project breadcrumb */}
+            {currentTask.project && (
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: currentTask.project.color }}
+                />
+                <span style={{ color: currentTask.project.color }} className="font-medium">
+                  {currentTask.project.name}
+                </span>
+              </div>
+            )}
             <TaskHeader
               task={currentTask}
               onPauseToggle={handlePauseToggle}
@@ -241,8 +319,6 @@ export default function HomePage() {
               onCompleteDay={() => setIsCompleteDayOpen(true)}
               taskCount={tasks.length}
             />
-
-            {/* Notes Section - Full Width */}
             <TaskNotes
               taskId={currentTask.id}
               notes={currentTask.notes}
@@ -259,10 +335,25 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="text-center py-12 max-w-md mx-auto">
-            <p className="text-slate-500 dark:text-slate-400 mb-4">No active tasks. Start your first task!</p>
+            {selectedProject ? (
+              <>
+                <div
+                  className="w-10 h-10 rounded-full mx-auto mb-4 flex items-center justify-center"
+                  style={{ backgroundColor: `${selectedProject.color}20`, color: selectedProject.color }}
+                >
+                  <Plus className="w-5 h-5" />
+                </div>
+                <p className="text-sm font-medium mb-1" style={{ color: selectedProject.color }}>
+                  {selectedProject.name}
+                </p>
+                <p className="text-slate-400 dark:text-slate-500 text-sm mb-4">No active tasks in this project</p>
+              </>
+            ) : (
+              <p className="text-slate-500 dark:text-slate-400 mb-4">No active tasks. Start tracking!</p>
+            )}
             <Button onClick={() => setIsNewTaskOpen(true)}>
               <Plus className="w-4 h-4 mr-2" />
-              Start New Task
+              {selectedProject ? `Start Task in ${selectedProject.name}` : 'Start New Task'}
             </Button>
           </div>
         )}
@@ -271,7 +362,16 @@ export default function HomePage() {
       <NewTaskDialog
         open={isNewTaskOpen}
         onOpenChange={setIsNewTaskOpen}
-        onTaskCreated={handleTaskCreated}
+        onTaskCreated={fetchTasks}
+        projectId={selectedProjectId}
+        projectName={selectedProject?.name}
+        projectColor={selectedProject?.color}
+      />
+
+      <NewProjectDialog
+        open={isNewProjectOpen}
+        onOpenChange={setIsNewProjectOpen}
+        onProjectCreated={fetchProjects}
       />
 
       <CompleteDayDialog
