@@ -3,7 +3,7 @@ version: '3.8'
 services:
   time-tracker:
     build:
-      context: ./my-app
+      context: .
       dockerfile: Dockerfile
     image: twlatx/timetracker:latest
     container_name: time-tracker

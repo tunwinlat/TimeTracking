@@ -65,8 +65,12 @@ ENV HOSTNAME="0.0.0.0"
 ENV DATABASE_URL="file:/app/data/dev.db"
 
 # Copy entrypoint script
-COPY --from=builder --chown=nextjs:nodejs /app/scripts/docker-entrypoint.sh ./
-RUN chmod +x docker-entrypoint.sh
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/docker-entrypoint.sh /app/docker-entrypoint.sh
+
+# Fix Windows line endings (CRLF) and ensure executable
+RUN tr -d '\r' < /app/docker-entrypoint.sh > /app/docker-entrypoint.sh.tmp && \
+    mv /app/docker-entrypoint.sh.tmp /app/docker-entrypoint.sh && \
+    chmod +x /app/docker-entrypoint.sh
 
 # Start the application with entrypoint
-CMD ["./docker-entrypoint.sh"]
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
