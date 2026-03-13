@@ -1,49 +1,40 @@
-import { describe, it, expect } from "bun:test";
-import { formatDuration } from "./time-utils";
+import { expect, test, describe } from "bun:test";
+import { formatDate } from "./time-utils";
 
-describe("formatDuration", () => {
-  it("formats 0 seconds correctly", () => {
-    expect(formatDuration(0)).toBe("0s");
+describe("formatDate", () => {
+  test("formats date correctly (double digit month and day)", () => {
+    // Note: Date months are 0-indexed, so 11 is December
+    const date = new Date(2023, 11, 25);
+    expect(formatDate(date)).toBe("2023-12-25");
   });
 
-  it("formats seconds only", () => {
-    expect(formatDuration(45)).toBe("45s");
-    expect(formatDuration(1)).toBe("1s");
-    expect(formatDuration(59)).toBe("59s");
+  test("pads single digit month and day with zeros", () => {
+    const date = new Date(2024, 0, 5); // January 5th
+    expect(formatDate(date)).toBe("2024-01-05");
   });
 
-  it("formats minutes only", () => {
-    expect(formatDuration(60)).toBe("1m");
-    expect(formatDuration(120)).toBe("2m");
-    expect(formatDuration(3540)).toBe("59m");
+  test("handles leap year date correctly", () => {
+    const date = new Date(2024, 1, 29); // February 29th
+    expect(formatDate(date)).toBe("2024-02-29");
   });
 
-  it("formats minutes and seconds", () => {
-    expect(formatDuration(61)).toBe("1m 1s");
-    expect(formatDuration(135)).toBe("2m 15s");
-    expect(formatDuration(3599)).toBe("59m 59s");
+  test("handles date with single digit month and double digit day", () => {
+    const date = new Date(2023, 4, 15); // May 15th
+    expect(formatDate(date)).toBe("2023-05-15");
   });
 
-  it("formats hours only", () => {
-    expect(formatDuration(3600)).toBe("1h");
-    expect(formatDuration(7200)).toBe("2h");
+  test("handles date with double digit month and single digit day", () => {
+    const date = new Date(2023, 9, 7); // October 7th
+    expect(formatDate(date)).toBe("2023-10-07");
   });
 
-  it("formats hours and minutes", () => {
-    expect(formatDuration(3660)).toBe("1h 1m");
-    expect(formatDuration(3720)).toBe("1h 2m");
-    expect(formatDuration(7260)).toBe("2h 1m");
+  test("handles very old dates", () => {
+    const date = new Date(1900, 0, 1);
+    expect(formatDate(date)).toBe("1900-01-01");
   });
 
-  it("formats hours and seconds", () => {
-    expect(formatDuration(3601)).toBe("1h 1s");
-    expect(formatDuration(3615)).toBe("1h 15s");
-    expect(formatDuration(7205)).toBe("2h 5s");
-  });
-
-  it("formats hours, minutes, and seconds", () => {
-    expect(formatDuration(3661)).toBe("1h 1m 1s");
-    expect(formatDuration(3735)).toBe("1h 2m 15s");
-    expect(formatDuration(7385)).toBe("2h 3m 5s");
+  test("handles far future dates", () => {
+    const date = new Date(3000, 11, 31);
+    expect(formatDate(date)).toBe("3000-12-31");
   });
 });
