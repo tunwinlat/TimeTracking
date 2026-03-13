@@ -40,6 +40,7 @@ export async function POST(
             craftConfig: true,
           },
         },
+        project: true,
       },
     })
 
@@ -161,7 +162,8 @@ async function syncTaskToCraftBackground(
       existingContent,
       timeZone,
       false, // updateMode = false for new completions
-      existingBlockIds
+      existingBlockIds,
+      task.project || null
     )
 
     // Update task with sync result

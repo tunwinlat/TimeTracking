@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { AlertCircle, Type, Sparkles } from 'lucide-react'
+import { AlertCircle, Type, Sparkles, Folder } from 'lucide-react'
 import { toast } from 'sonner'
 import { Progress } from '@/components/ui/progress'
 
@@ -21,6 +21,10 @@ interface NewTaskDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onTaskCreated: () => void
+  /** The project ID to assign tasks to. 'none' or undefined => no project. */
+  projectId?: string | null
+  projectName?: string | null
+  projectColor?: string | null
 }
 
 const MAX_TITLE_LENGTH = 100
@@ -36,7 +40,7 @@ const TITLE_SUGGESTIONS = [
   { icon: '✍️', template: 'Documentation: [subject]' },
 ]
 
-export function NewTaskDialog({ open, onOpenChange, onTaskCreated }: NewTaskDialogProps) {
+export function NewTaskDialog({ open, onOpenChange, onTaskCreated, projectId, projectName, projectColor }: NewTaskDialogProps) {
   const [title, setTitle] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -64,10 +68,15 @@ export function NewTaskDialog({ open, onOpenChange, onTaskCreated }: NewTaskDial
     setError('')
     setIsLoading(true)
     try {
+      const body: Record<string, unknown> = { title: title.trim() }
+      // Attach project if one is selected (not 'none')
+      if (projectId && projectId !== 'none') {
+        body.projectId = projectId
+      }
       const response = await fetch('/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim() }),
+        body: JSON.stringify(body),
       })
 
       if (!response.ok) {
@@ -125,7 +134,10 @@ export function NewTaskDialog({ open, onOpenChange, onTaskCreated }: NewTaskDial
             Start New Task
           </DialogTitle>
           <DialogDescription>
-            Give your task a clear, descriptive title to help you track your work.
+            {projectName && projectId !== 'none'
+              ? <span>New task under <span className="font-semibold" style={{ color: projectColor || '#6366f1' }}>{projectName}</span></span>
+              : 'Give your task a clear, descriptive title to help you track your work.'
+            }
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>

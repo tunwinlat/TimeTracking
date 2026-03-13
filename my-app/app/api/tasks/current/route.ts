@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
         status: 'ACTIVE',
         isCurrent: true,
       },
+      include: { project: { select: { id: true, name: true, color: true } } },
     })
 
     if (!task) {

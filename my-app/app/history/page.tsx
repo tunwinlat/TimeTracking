@@ -39,6 +39,7 @@ interface Task {
   totalDuration: number
   craftDocUrl?: string
   craftFolderId?: string
+  project?: { id: string; name: string; color: string } | null
 }
 
 interface DayGroup {
@@ -463,18 +464,31 @@ function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => 
   return (
     <div className="border rounded-lg p-4 bg-slate-50 dark:bg-slate-800 dark:border-slate-700">
       <div className="flex items-start justify-between gap-3 mb-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <h3 className="font-medium text-base break-words line-clamp-2 flex-1 min-w-0 cursor-help">
-              {task.title}
-            </h3>
-          </TooltipTrigger>
-          {task.title.length > 60 && (
-            <TooltipContent side="top" className="max-w-md">
-              <p>{task.title}</p>
-            </TooltipContent>
+        <div className="flex-1 min-w-0">
+          {task.project && (
+            <div className="flex items-center gap-1 mb-1">
+              <span
+                className="w-2 h-2 rounded-full flex-shrink-0"
+                style={{ backgroundColor: task.project.color }}
+              />
+              <span className="text-xs font-medium" style={{ color: task.project.color }}>
+                {task.project.name}
+              </span>
+            </div>
           )}
-        </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <h3 className="font-medium text-base break-words line-clamp-2 flex-1 min-w-0 cursor-help">
+                {task.title}
+              </h3>
+            </TooltipTrigger>
+            {task.title.length > 60 && (
+              <TooltipContent side="top" className="max-w-md">
+                <p>{task.title}</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
+        </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {task.craftDocUrl && (
             <Button

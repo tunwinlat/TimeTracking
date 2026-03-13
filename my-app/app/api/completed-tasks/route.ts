@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
         userId: user.id,
         status: 'COMPLETED',
       },
+      include: { project: { select: { id: true, name: true, color: true } } },
       orderBy: {
         endedAt: 'desc',
       },

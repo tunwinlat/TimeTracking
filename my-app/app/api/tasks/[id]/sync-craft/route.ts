@@ -40,6 +40,7 @@ export async function POST(
             craftConfig: true,
           },
         },
+        project: true,
       },
     })
 
@@ -113,7 +114,8 @@ export async function POST(
       existingContent,
       timeZone,
       updateMode,
-      existingBlockIds
+      existingBlockIds,
+      task.project || null
     )
 
     if (craftResult.success) {

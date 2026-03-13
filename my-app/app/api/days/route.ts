@@ -90,6 +90,7 @@ export async function POST(request: NextRequest) {
             craftConfig: true,
           },
         },
+        project: true,
       },
     })
 
@@ -148,9 +149,9 @@ export async function POST(request: NextRequest) {
     // Trigger Craft sync in background (fire and forget)
     if (tasksToSync.length > 0 && craftConfig) {
       const decryptedApiKey = craftConfig.apiKey ? decrypt(craftConfig.apiKey) : null
-      if (decryptedApiKey) {
+      if (decryptedApiKey && craftConfig.folderId) {
         syncTasksToCraftBackground(
-          craftConfig.apiUrl,
+          craftConfig.apiUrl!,
           decryptedApiKey,
           craftConfig.folderId,
           tasksToSync,
@@ -223,7 +224,8 @@ async function syncTasksToCraftBackground(
           existingContent,
           timeZone,
           false, // updateMode = false for new completions
-          existingBlockIds
+          existingBlockIds,
+          task.project || null
         )
 
         // Update task with sync result

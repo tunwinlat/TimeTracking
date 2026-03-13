@@ -1,4 +1,4 @@
-import { Task } from '@prisma/client'
+import { Task, Risk } from '@prisma/client'
 import { decrypt } from './encryption'
 
 interface CraftSyncResult {
@@ -572,7 +572,8 @@ export async function syncTaskToCraft(
   existingContent?: string,
   timeZone?: string,
   updateMode: boolean = false,
-  existingBlockIds?: string[]
+  existingBlockIds?: string[],
+  project?: { id: string; name: string } | null
 ): Promise<CraftSyncResult> {
   try {
     // Find or create date folder
@@ -592,6 +593,24 @@ export async function syncTaskToCraft(
     }
 
     const dateFolderId = dateFolderResult.folderId
+
+    // If task belongs to a project, find or create a project subfolder under the date folder
+    let effectiveFolderId = dateFolderId
+    if (project) {
+      const projectFolderResult = await findOrCreateProjectFolder(
+        apiUrl,
+        apiKey,
+        dateFolderId,
+        project.name
+      )
+      if (!projectFolderResult.success || !projectFolderResult.folderId) {
+        return {
+          success: false,
+          error: projectFolderResult.error || 'Failed to create project folder',
+        }
+      }
+      effectiveFolderId = projectFolderResult.folderId
+    }
 
     // Build content with timezone info
     const endTime = task.endedAt ? formatTime(task.endedAt, timeZone) : formatTime(new Date(), timeZone)
@@ -631,14 +650,14 @@ export async function syncTaskToCraft(
       // Use existing document (normal mode - not updating)
       document = { id: existingDocId, title: task.title }
     } else {
-      // Search for existing document with same title
-      const findResult = await findDocumentByTitle(apiUrl, apiKey, dateFolderId, task.title)
+      // Search for existing document with same title in the effective folder
+      const findResult = await findDocumentByTitle(apiUrl, apiKey, effectiveFolderId, task.title)
       
       if (findResult.success && findResult.document) {
         document = findResult.document
       } else {
-        // Create new document
-        const createResult = await createCraftDocument(apiUrl, apiKey, task.title, dateFolderId)
+        // Create new document in the effective folder
+        const createResult = await createCraftDocument(apiUrl, apiKey, task.title, effectiveFolderId)
         
         if (!createResult.success || !createResult.document) {
           return {
@@ -676,7 +695,7 @@ export async function syncTaskToCraft(
       success: true,
       docId: document.id,
       docUrl: document.clickableLink || `${apiUrl}/documents/${document.id}`,
-      folderId: dateFolderId,
+      folderId: effectiveFolderId,
     }
   } catch (error) {
     console.error('Craft sync error:', error)
@@ -686,3 +705,207 @@ export async function syncTaskToCraft(
     }
   }
 }
+
+// Cache for project folders to prevent duplicates
+const projectFolderCache = new Map<string, Promise<string | null>>()
+
+// Find or create a project folder under a date folder
+async function findOrCreateProjectFolder(
+  apiUrl: string,
+  apiKey: string,
+  dateFolderId: string,
+  projectName: string
+): Promise<{ success: boolean; folderId?: string; error?: string }> {
+  const cacheKey = `${apiUrl}:${dateFolderId}:project:${projectName}`
+
+  try {
+    if (!projectFolderCache.has(cacheKey)) {
+      projectFolderCache.set(
+        cacheKey,
+        findOrCreateProjectFolderInternal(apiUrl, apiKey, dateFolderId, projectName)
+      )
+    }
+
+    const folderId = await projectFolderCache.get(cacheKey)!
+    setTimeout(() => projectFolderCache.delete(cacheKey), 5000)
+
+    if (folderId) {
+      return { success: true, folderId }
+    } else {
+      return { success: false, error: 'Failed to create project folder' }
+    }
+  } catch (error) {
+    projectFolderCache.delete(cacheKey)
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to find or create project folder',
+    }
+  }
+}
+
+async function findOrCreateProjectFolderInternal(
+  apiUrl: string,
+  apiKey: string,
+  dateFolderId: string,
+  projectName: string
+): Promise<string | null> {
+  // List folders to find the date folder's subfolders
+  const response = await craftApiRequest(apiUrl, apiKey, `/folders`)
+  if (!response.ok) {
+    throw new Error(`Failed to list folders: HTTP ${response.status}`)
+  }
+  const data = await response.json()
+
+  function findProjectFolder(folders: CraftFolder[]): string | null {
+    for (const folder of folders) {
+      if (folder.id === dateFolderId) {
+        for (const sub of folder.folders || []) {
+          if (sub.name === projectName) return sub.id
+        }
+        return null
+      }
+      if (folder.folders?.length) {
+        const found = findProjectFolder(folder.folders)
+        if (found) return found
+      }
+    }
+    return null
+  }
+
+  const existingId = findProjectFolder(data.items || [])
+  if (existingId) return existingId
+
+  const createResult = await createCraftFolder(apiUrl, apiKey, projectName, dateFolderId)
+  if (!createResult.success) {
+    throw new Error(createResult.error || 'Failed to create project folder')
+  }
+  return createResult.folder?.id || null
+}
+
+// Sync all risks for a project to Craft
+export async function syncRisksToCraft(
+  apiUrl: string,
+  apiKey: string,
+  parentFolderId: string,
+  projectName: string,
+  risks: Risk[],
+  timeZone?: string
+): Promise<CraftSyncResult> {
+  try {
+    // 1. Find or create date folder (current date)
+    const now = new Date()
+    const dateFolderResult = await findOrCreateDateFolder(
+      apiUrl,
+      apiKey,
+      parentFolderId,
+      now,
+      timeZone
+    )
+
+    if (!dateFolderResult.success || !dateFolderResult.folderId) {
+      return {
+        success: false,
+        error: dateFolderResult.error || 'Failed to create date folder',
+      }
+    }
+
+    // 2. Find or create project folder
+    const projectFolderResult = await findOrCreateProjectFolder(
+      apiUrl,
+      apiKey,
+      dateFolderResult.folderId,
+      projectName
+    )
+
+    if (!projectFolderResult.success || !projectFolderResult.folderId) {
+      return {
+        success: false,
+        error: projectFolderResult.error || 'Failed to create project folder',
+      }
+    }
+
+    const folderId = projectFolderResult.folderId
+    const docTitle = `Risk Management: ${projectName}`
+
+    // 3. Build the Risk Matrix Visualization (Markdown Table)
+    const getEmoji = (l: number, i: number) => {
+      const score = l * i
+      if (score >= 16) return '🔴'
+      if (score >= 10) return '🟠'
+      if (score >= 5) return '🟡'
+      return '🟢'
+    }
+
+    let content = `# Risk Management Report: ${projectName}\n\n`
+    content += `**Generated:** ${formatDate(now, timeZone)} ${formatTime(now, timeZone)}\n\n`
+    
+    content += `## 5x5 Risk Heatmap\n\n`
+    content += `| Likelihood | Impact 1 | Impact 2 | Impact 3 | Impact 4 | Impact 5 |\n`
+    content += `| :--- | :---: | :---: | :---: | :---: | :---: |\n`
+    
+    for (let l = 5; l >= 1; l--) {
+      let row = `| **Level ${l}** | `
+      for (let i = 1; i <= 5; i++) {
+        const cellRisks = risks.filter(r => r.likelihood === l && r.impact === i)
+        const emoji = getEmoji(l, i)
+        const count = cellRisks.length > 0 ? ` **(${cellRisks.length})**` : ''
+        row += `${emoji}${count} | `
+      }
+      content += row + '\n'
+    }
+    content += '\n'
+
+    // 4. Build the Risk Mitigation Register
+    content += `## Risk Mitigation Register\n\n`
+    content += `| Risk Title | Level | Status | Mitigation Plan |\n`
+    content += `| :--- | :---: | :---: | :--- |\n`
+    
+    // Sort risks by score descending
+    const sortedRisks = [...risks].sort((a, b) => (b.likelihood * b.impact) - (a.likelihood * a.impact))
+    
+    for (const risk of sortedRisks) {
+      const score = risk.likelihood * risk.impact
+      let levelText = 'Low'
+      if (score >= 16) levelText = 'CRITICAL'
+      else if (score >= 10) levelText = 'HIGH'
+      else if (score >= 5) levelText = 'MEDIUM'
+      
+      const statusText = risk.status.charAt(0).toUpperCase() + risk.status.slice(1)
+      const mitigation = risk.mitigationPlan || '_No plan documented_'
+      
+      content += `| ${risk.title} | **${levelText}** | ${statusText} | ${mitigation} |\n`
+    }
+    content += '\n'
+
+    // 5. Sync to Craft Document
+    // Look for existing document
+    const findResult = await findDocumentByTitle(apiUrl, apiKey, folderId, docTitle)
+    let documentId: string
+
+    if (findResult.success && findResult.document) {
+      documentId = findResult.document.id
+      // Clear and update
+      const contentRes = await getDocumentContent(apiUrl, apiKey, documentId)
+      await insertOrUpdateBlocks(apiUrl, apiKey, documentId, content, contentRes.blockIds)
+    } else {
+      const createRes = await createCraftDocument(apiUrl, apiKey, docTitle, folderId)
+      if (!createRes.success || !createRes.document) throw new Error(createRes.error || 'Failed to create document')
+      documentId = createRes.document.id
+      await insertOrUpdateBlocks(apiUrl, apiKey, documentId, content)
+    }
+
+    return {
+      success: true,
+      docId: documentId,
+      docUrl: `${apiUrl}/documents/${documentId}`,
+      folderId,
+    }
+  } catch (error) {
+    console.error('Risk sync error:', error)
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    }
+  }
+}
+
