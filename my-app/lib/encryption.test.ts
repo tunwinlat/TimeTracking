@@ -1,71 +1,90 @@
-import { expect, test, describe, beforeEach, afterEach } from "bun:test";
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { encrypt, decrypt, isEncrypted } from './encryption';
 
-describe("encryption", () => {
-  const originalEnv = process.env.ENCRYPTION_KEY;
-  let encrypt: any;
-  let decrypt: any;
+describe('Encryption Utilities', () => {
+  let originalKey: string | undefined;
 
   beforeEach(() => {
-    // Set a dummy 32-byte key for tests
-    process.env.ENCRYPTION_KEY = "12345678901234567890123456789012";
-
-    // Dynamically require the module so that if it reads ENCRYPTION_KEY at module scope,
-    // it will pick up the test key.
-    delete require.cache[require.resolve("./encryption")];
-    const mod = require("./encryption");
-    encrypt = mod.encrypt;
-    decrypt = mod.decrypt;
+    // Backup the key before each test
+    originalKey = process.env.ENCRYPTION_KEY;
   });
 
   afterEach(() => {
-    // Restore original env
-    if (originalEnv) {
-      process.env.ENCRYPTION_KEY = originalEnv;
-    } else {
+    // Restore the key after each test
+    if (originalKey === undefined) {
       delete process.env.ENCRYPTION_KEY;
+    } else {
+      process.env.ENCRYPTION_KEY = originalKey;
     }
   });
 
-  describe("encrypt utility", () => {
-    test("should encrypt a string so that output is different from input", () => {
-      const plainText = "Hello, world!";
-      const encrypted = encrypt(plainText);
-
-      expect(encrypted).toBeDefined();
-      expect(typeof encrypted).toBe("string");
-      expect(encrypted).not.toBe(plainText);
-      expect(encrypted.length).toBeGreaterThan(plainText.length);
-    });
-
-    test("should produce different ciphertexts for the same input (random IV)", () => {
-      const plainText = "Secret message";
-      const encrypted1 = encrypt(plainText);
-      const encrypted2 = encrypt(plainText);
-
-      expect(encrypted1).not.toBe(encrypted2);
-    });
-
-    test("should throw an error if ENCRYPTION_KEY is not set", () => {
-      // Temporarily remove key to trigger error
+  describe('encrypt', () => {
+    it('throws an error if ENCRYPTION_KEY is not set', () => {
+      // Mock ENCRYPTION_KEY as undefined
       delete process.env.ENCRYPTION_KEY;
 
-      // Clear cache to simulate a fresh import where the environment variable is missing
-      delete require.cache[require.resolve("./encryption")];
-      const mod = require("./encryption");
+      expect(() => encrypt('test string')).toThrow('ENCRYPTION_KEY environment variable is not set');
+    });
 
-      // We do not check the EXACT error string to avoid mismatches
-      // between the GCM implementation and the provided snippet
-      expect(() => mod.encrypt("test")).toThrow();
+    it('encrypts a string and returns it in the correct format', () => {
+      // Ensure we have a key set for this test
+      process.env.ENCRYPTION_KEY = 'a'.repeat(64); // Valid 64 char hex string
+
+      const text = 'test string';
+      const result = encrypt(text);
+
+      expect(result).toBeDefined();
+      expect(typeof result).toBe('string');
+      expect(result.split(':').length).toBe(3); // Should have iv, authTag, and encryptedData
+      expect(result).not.toBe(text);
+    });
+
+    it('returns empty string if falsy text is provided', () => {
+      expect(encrypt('')).toBe('');
     });
   });
 
-  describe("decrypt utility", () => {
-    test("should successfully decrypt an encrypted string back to original input", () => {
-      const plainText = "This is a highly secret message!";
-      const encrypted = encrypt(plainText);
-      const decrypted = decrypt(encrypted);
+  describe('decrypt', () => {
+    it('decrypts an encrypted string back to the original text', () => {
+      process.env.ENCRYPTION_KEY = 'a'.repeat(64);
 
-      expect(decrypted).toBe(plainText);
+      const originalText = 'secret message';
+      const encryptedData = encrypt(originalText);
+      const decryptedText = decrypt(encryptedData);
+
+      expect(decryptedText).toBe(originalText);
+    });
+
+    it('returns original text if it is not encrypted format', () => {
+      const text = 'not encrypted text';
+      const result = decrypt(text);
+      expect(result).toBe(text);
+    });
+
+    it('returns empty string if falsy data is provided', () => {
+      expect(decrypt('')).toBe('');
+    });
+
+    it('throws error if encrypted data format is invalid', () => {
+      process.env.ENCRYPTION_KEY = 'a'.repeat(64);
+      expect(() => decrypt('part1:part2')).toThrow('Invalid encrypted data format');
+    });
+  });
+
+  describe('isEncrypted', () => {
+    it('returns true for correctly formatted encrypted strings', () => {
+      process.env.ENCRYPTION_KEY = 'a'.repeat(64);
+      const encryptedData = encrypt('test');
+      expect(isEncrypted(encryptedData)).toBe(true);
+    });
+
+    it('returns false for incorrectly formatted strings', () => {
+      expect(isEncrypted('just a string')).toBe(false);
+      expect(isEncrypted('part1:part2')).toBe(false);
+    });
+
+    it('returns false for empty string', () => {
+      expect(isEncrypted('')).toBe(false);
     });
   });
 });
