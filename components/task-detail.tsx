@@ -1,0 +1,209 @@
+'use client'
+
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { ExternalLink, Trash2, Type, Save, Clock, FileText } from 'lucide-react'
+import { formatDuration, formatTime } from '@/lib/time-utils'
+import { toast } from 'sonner'
+
+export interface Task {
+  id: string
+  title: string
+  notes: string
+  startedAt: string
+  endedAt: string
+  totalDuration: number
+  craftDocUrl?: string
+  craftFolderId?: string
+}
+
+export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => void; onDelete: () => void }) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [title, setTitle] = useState(task.title)
+  const [notes, setNotes] = useState(task.notes)
+  const [totalDuration, setTotalDuration] = useState(task.totalDuration)
+  const [startedAt, setStartedAt] = useState(task.startedAt)
+  const [endedAt, setEndedAt] = useState(task.endedAt)
+  const [isSaving, setIsSaving] = useState(false)
+
+  const handleSave = async () => {
+    setIsSaving(true)
+    try {
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title.trim(),
+          notes,
+          totalDuration,
+          startedAt,
+          endedAt,
+        }),
+      })
+
+      if (!response.ok) throw new Error('Failed to update task')
+
+      toast.success('Task updated successfully')
+      setIsEditing(false)
+      onUpdate()
+
+      // Trigger Craft sync in background (don't wait)
+      if (task.craftDocUrl) {
+        fetch(`/api/tasks/${task.id}/sync-craft`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            updateMode: true, // Signal that this is an update, not a new completion
+          }),
+        }).then(syncResponse => {
+          if (syncResponse.ok) {
+            toast.success('Synced to Craft')
+          } else {
+            toast.error('Craft sync failed')
+          }
+        }).catch(() => {
+          toast.error('Craft sync failed')
+        })
+      }
+    } catch (error) {
+      toast.error('Failed to update task: ' + (error instanceof Error ? error.message : String(error)))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const toDateTimeLocal = (dateStr: string) => {
+    const date = new Date(dateStr)
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  }
+
+  return (
+    <div className="border rounded-lg p-4 bg-slate-50 dark:bg-slate-800 dark:border-slate-700">
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <h3 className="font-medium text-base break-words line-clamp-2 flex-1 min-w-0 cursor-help">
+              {task.title}
+            </h3>
+          </TooltipTrigger>
+          {task.title.length > 60 && (
+            <TooltipContent side="top" className="max-w-md">
+              <p>{task.title}</p>
+            </TooltipContent>
+          )}
+        </Tooltip>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {task.craftDocUrl && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.open(task.craftDocUrl, '_blank')}
+            >
+              <ExternalLink className="w-4 h-4 mr-1" />
+              Craft
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsEditing(!isEditing)}
+            disabled={isSaving}
+          >
+            {isEditing ? 'Cancel' : 'Edit'}
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={onDelete}
+            aria-label="Delete Task"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      {isEditing ? (
+        <div className="space-y-3">
+          <div>
+            <label className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <Type className="w-3 h-3" />
+              Title
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full mt-1 p-2 border rounded text-sm dark:bg-slate-900 dark:border-slate-700"
+              maxLength={100}
+            />
+            <p className="text-xs text-slate-400 mt-1">{title.length}/100 characters</p>
+          </div>
+          <div>
+            <label className="text-sm text-slate-500 dark:text-slate-400">Notes</label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full mt-1 p-2 border rounded text-sm dark:bg-slate-900 dark:border-slate-700"
+              rows={3}
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-sm text-slate-500 dark:text-slate-400">Duration (sec)</label>
+              <input
+                type="number"
+                value={totalDuration}
+                onChange={(e) => setTotalDuration(Number(e.target.value))}
+                className="w-full mt-1 p-2 border rounded text-sm dark:bg-slate-900 dark:border-slate-700"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-slate-500 dark:text-slate-400">Start Time</label>
+              <input
+                type="datetime-local"
+                value={toDateTimeLocal(startedAt)}
+                onChange={(e) => setStartedAt(new Date(e.target.value).toISOString())}
+                className="w-full mt-1 p-2 border rounded text-sm dark:bg-slate-900 dark:border-slate-700"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-slate-500 dark:text-slate-400">End Time</label>
+              <input
+                type="datetime-local"
+                value={toDateTimeLocal(endedAt)}
+                onChange={(e) => setEndedAt(new Date(e.target.value).toISOString())}
+                className="w-full mt-1 p-2 border rounded text-sm dark:bg-slate-900 dark:border-slate-700"
+              />
+            </div>
+          </div>
+          <Button size="sm" onClick={handleSave} disabled={isSaving}>
+            <Save className="w-4 h-4 mr-1" />
+            {isSaving ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-2 text-sm">
+          <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+            <Clock className="w-4 h-4" />
+            <span>
+              {formatTime(new Date(task.startedAt))} - {formatTime(new Date(task.endedAt))}
+            </span>
+            <span className="text-slate-400">({formatDuration(task.totalDuration)})</span>
+          </div>
+          {task.notes && (
+            <div className="flex items-start gap-2 text-slate-600 dark:text-slate-400">
+              <FileText className="w-4 h-4 mt-0.5" />
+              <p className="whitespace-pre-wrap">{task.notes}</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
