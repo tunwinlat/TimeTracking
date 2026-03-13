@@ -1,38 +1,29 @@
 import { expect, test, describe } from "bun:test";
 import { cn } from "./utils";
 
-describe("cn utility", () => {
-  test("merges base and utility classes", () => {
-    expect(cn("bg-red-500 text-white", "font-bold")).toBe("bg-red-500 text-white font-bold");
+describe("cn", () => {
+  test("merges string classes", () => {
+    expect(cn("a", "b")).toBe("a b");
+    expect(cn("bg-red-500", "text-white")).toBe("bg-red-500 text-white");
   });
 
-  test("resolves tailwind merge conflicts", () => {
-    // text-sm should be overridden by text-lg
-    expect(cn("text-sm", "text-lg")).toBe("text-lg");
+  test("handles conditional classes", () => {
+    expect(cn("a", true && "b", false && "c")).toBe("a b");
+    expect(cn("a", undefined, null, "", 0, "b")).toBe("a b");
   });
 
   test("handles arrays", () => {
-    expect(cn(["p-4", "m-4"])).toBe("p-4 m-4");
+    expect(cn(["a", "b"])).toBe("a b");
+    expect(cn(["a", ["b", "c"]])).toBe("a b c");
   });
 
-  test("handles conditional classes with objects", () => {
-    expect(cn("p-4", { "bg-blue-500": true, "bg-red-500": false })).toBe("p-4 bg-blue-500");
+  test("handles objects", () => {
+    expect(cn({ a: true, b: false, c: true })).toBe("a c");
   });
 
-  test("handles falsy, null, and undefined values safely", () => {
-    expect(cn("text-black", null, undefined, false, "", "bg-white")).toBe("text-black bg-white");
-  });
-
-  test("complex combinations", () => {
-    const isError = true;
-    expect(
-      cn(
-        "base-class",
-        isError && "text-red-500",
-        { "opacity-50": isError },
-        ["m-2", "p-2"],
-        "text-blue-500" // overrides text-red-500 from earlier
-      )
-    ).toBe("base-class opacity-50 m-2 p-2 text-blue-500");
+  test("resolves tailwind class conflicts", () => {
+    expect(cn("px-2 py-1", "p-4")).toBe("p-4");
+    expect(cn("bg-red-500", "bg-blue-500")).toBe("bg-blue-500");
+    expect(cn("text-sm text-center", "text-lg")).toBe("text-center text-lg");
   });
 });
