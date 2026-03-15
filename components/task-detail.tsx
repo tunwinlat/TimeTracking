@@ -131,11 +131,12 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
       {isEditing ? (
         <div className="space-y-3">
           <div>
-            <label className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <label htmlFor={`task-title-${task.id}`} className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1">
               <Type className="w-3 h-3" />
               Title
             </label>
             <input
+              id={`task-title-${task.id}`}
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -145,8 +146,9 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
             <p className="text-xs text-slate-400 mt-1">{title.length}/100 characters</p>
           </div>
           <div>
-            <label className="text-sm text-slate-500 dark:text-slate-400">Notes</label>
+            <label htmlFor={`task-notes-${task.id}`} className="text-sm text-slate-500 dark:text-slate-400">Notes</label>
             <textarea
+              id={`task-notes-${task.id}`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full mt-1 p-2 border rounded text-sm dark:bg-slate-900 dark:border-slate-700"
@@ -155,8 +157,9 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="text-sm text-slate-500 dark:text-slate-400">Duration (sec)</label>
+              <label htmlFor={`task-duration-${task.id}`} className="text-sm text-slate-500 dark:text-slate-400">Duration (sec)</label>
               <input
+                id={`task-duration-${task.id}`}
                 type="number"
                 value={totalDuration}
                 onChange={(e) => setTotalDuration(Number(e.target.value))}
@@ -164,8 +167,9 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
               />
             </div>
             <div>
-              <label className="text-sm text-slate-500 dark:text-slate-400">Start Time</label>
+              <label htmlFor={`task-start-${task.id}`} className="text-sm text-slate-500 dark:text-slate-400">Start Time</label>
               <input
+                id={`task-start-${task.id}`}
                 type="datetime-local"
                 value={toDateTimeLocal(startedAt)}
                 onChange={(e) => setStartedAt(new Date(e.target.value).toISOString())}
@@ -173,8 +177,9 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
               />
             </div>
             <div>
-              <label className="text-sm text-slate-500 dark:text-slate-400">End Time</label>
+              <label htmlFor={`task-end-${task.id}`} className="text-sm text-slate-500 dark:text-slate-400">End Time</label>
               <input
+                id={`task-end-${task.id}`}
                 type="datetime-local"
                 value={toDateTimeLocal(endedAt)}
                 onChange={(e) => setEndedAt(new Date(e.target.value).toISOString())}
