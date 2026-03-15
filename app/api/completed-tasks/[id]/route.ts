@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 import { deleteCraftDocument } from '@/lib/craft'
+import { decrypt } from '@/lib/encryption'
 
 // Delete a completed task
 export async function DELETE(
@@ -54,9 +55,10 @@ export async function DELETE(
     const craftConfig = task.user.craftConfig
     if (task.craftDocId && craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey) {
       try {
+        const decryptedApiKey = decrypt(craftConfig.apiKey)
         await deleteCraftDocument(
           craftConfig.apiUrl,
-          craftConfig.apiKey,
+          decryptedApiKey,
           task.craftDocId
         )
       } catch (craftError) {
