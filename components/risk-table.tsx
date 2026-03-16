@@ -95,6 +95,7 @@ export function RiskTable({ risks, onEdit, onDelete, onToggleStatus, onTrackTime
                             ? "text-emerald-500" 
                             : "text-slate-300 hover:text-slate-400"
                         )}
+                        aria-label={risk.status === 'mitigated' || risk.status === 'closed' ? `Mark risk "${risk.title}" as open` : `Mark risk "${risk.title}" as mitigated`}
                       >
                         {risk.status === 'mitigated' || risk.status === 'closed' ? <CheckCircle2 className="w-5 h-5" /> : <div className="w-5 h-5 rounded-full border-2 border-current" />}
                       </button>
@@ -152,6 +153,7 @@ export function RiskTable({ risks, onEdit, onDelete, onToggleStatus, onTrackTime
                           isAnyRunning ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400" : ""
                         )}
                         title="Track mitigation time"
+                        aria-label={`Track mitigation time for ${risk.title}`}
                       >
                         <Play className={cn("w-4 h-4", isAnyRunning ? "fill-current" : "")} />
                       </Button>
@@ -160,6 +162,7 @@ export function RiskTable({ risks, onEdit, onDelete, onToggleStatus, onTrackTime
                         size="sm"
                         onClick={() => onEdit(risk)}
                         className="h-8 w-8 p-0 rounded-full text-slate-400 hover:text-slate-600"
+                        aria-label={`Edit risk ${risk.title}`}
                       >
                         <Pencil className="w-4 h-4" />
                       </Button>
@@ -168,6 +171,7 @@ export function RiskTable({ risks, onEdit, onDelete, onToggleStatus, onTrackTime
                         size="sm"
                         onClick={() => onDelete(risk.id)}
                         className="h-8 w-8 p-0 rounded-full text-slate-400 hover:text-red-500"
+                        aria-label={`Delete risk ${risk.title}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
