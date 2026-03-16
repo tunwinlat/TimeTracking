@@ -23,10 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ projects })
   } catch (error) {
     console.error('Get projects error:', error)
-    if (error instanceof Error) {
-      console.error(error.stack)
-    }
-    return NextResponse.json({ error: 'Failed to get projects', details: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to get projects' }, { status: 500 })
   }
 }
 
@@ -76,9 +73,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ project })
   } catch (error) {
     console.error('Create project error:', error)
-    if (error instanceof Error) {
-      console.error(error.stack)
-    }
-    return NextResponse.json({ error: 'Failed to create project', details: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to create project' }, { status: 500 })
   }
 }
