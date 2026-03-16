@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 import { deleteCraftDocument, deleteCraftFolder } from '@/lib/craft'
+import { decrypt } from '@/lib/encryption'
 
 // Delete all tasks for a specific date
 export async function DELETE(
@@ -65,6 +66,7 @@ export async function DELETE(
 
     // Delete documents from Craft
     if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey) {
+      const decryptedApiKey = decrypt(craftConfig.apiKey)
       // First collect all folder IDs synchronously
       for (const task of tasks) {
         if (task.craftFolderId) {
@@ -82,7 +84,7 @@ export async function DELETE(
             try {
               await deleteCraftDocument(
                 craftConfig.apiUrl!,
-                craftConfig.apiKey!,
+                decryptedApiKey,
                 task.craftDocId!
               )
             } catch (craftError) {
@@ -99,7 +101,7 @@ export async function DELETE(
             try {
               await deleteCraftFolder(
                 craftConfig.apiUrl!,
-                craftConfig.apiKey!,
+                decryptedApiKey,
                 folderId
               )
             } catch (craftError) {
