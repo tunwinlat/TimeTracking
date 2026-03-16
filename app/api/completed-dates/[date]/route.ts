@@ -65,34 +65,48 @@ export async function DELETE(
 
     // Delete documents from Craft
     if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey) {
+      // First collect all folder IDs synchronously
       for (const task of tasks) {
-        if (task.craftDocId) {
-          try {
-            await deleteCraftDocument(
-              craftConfig.apiUrl,
-              craftConfig.apiKey,
-              task.craftDocId
-            )
-          } catch (craftError) {
-            console.error('Failed to delete Craft document:', craftError)
-          }
-        }
         if (task.craftFolderId) {
           folderIds.add(task.craftFolderId)
         }
       }
 
-      // Delete folders from Craft
-      for (const folderId of folderIds) {
-        try {
-          await deleteCraftFolder(
-            craftConfig.apiUrl,
-            craftConfig.apiKey,
-            folderId
-          )
-        } catch (craftError) {
-          console.error('Failed to delete Craft folder:', craftError)
-        }
+      // Extract tasks with Craft doc IDs
+      const docsToDelete = tasks.filter(t => t.craftDocId)
+
+      // Delete all documents concurrently
+      if (docsToDelete.length > 0) {
+        await Promise.allSettled(
+          docsToDelete.map(async (task) => {
+            try {
+              await deleteCraftDocument(
+                craftConfig.apiUrl!,
+                craftConfig.apiKey!,
+                task.craftDocId!
+              )
+            } catch (craftError) {
+              console.error('Failed to delete Craft document:', craftError)
+            }
+          })
+        )
+      }
+
+      // Delete all folders concurrently
+      if (folderIds.size > 0) {
+        await Promise.allSettled(
+          Array.from(folderIds).map(async (folderId) => {
+            try {
+              await deleteCraftFolder(
+                craftConfig.apiUrl!,
+                craftConfig.apiKey!,
+                folderId
+              )
+            } catch (craftError) {
+              console.error('Failed to delete Craft folder:', craftError)
+            }
+          })
+        )
       }
     }
 
