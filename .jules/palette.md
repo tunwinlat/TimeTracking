@@ -1,3 +1,3 @@
-## 2024-03-12 - Missing ARIA Labels on Icon-Only Buttons
-**Learning:** Destructive actions and responsive icon-only buttons (like mobile navigation toggles or delete icons) frequently miss accessibility labels in this application. These are critical for screen reader compatibility, especially on important actions like "Delete".
-**Action:** When working on UI components or reviewing pages, specifically search for icon-only `<Button>` elements (e.g., ones lacking a text node or a `<span>` containing text) and ensure they have an explicit `aria-label` attribute.
+## 2025-01-14 - Add ARIA Labels to Icon-Only and Template Buttons
+**Learning:** Reusable UX pattern for icon-only and interactive element buttons within this design system: when using smaller UI elements like circular templates, tab selectors, or tag suggestions without clear textual context, always apply aria-label attributes for better screen-reader accessibility.
+**Action:** Consistently review new additions of icon-centric components (like Sparkles/Plus icons or template buttons) and manually enforce ARIA descriptions to ensure full accessibility support.

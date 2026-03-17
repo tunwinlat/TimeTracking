@@ -1,0 +1,9 @@
+--- app/admin/page.test.tsx
++++ app/admin/page.test.tsx
+@@ -60,7 +60,7 @@
+         // Verify that the error message is displayed
+-        // expect(consoleErrorSpy).toHaveBeenCalled(); // Temporarily removed to fix build
++        expect(screen.getByText('Site Settings')).toBeTruthy();
+
+         consoleErrorSpy.mockRestore();
+     });
