@@ -12,7 +12,8 @@ export async function POST(request: NextRequest) {
     // Get client IP for rate limiting
     // Prioritize request.ip, then the last IP in x-forwarded-for (appended by proxy), then x-real-ip
     const forwardedFor = request.headers.get('x-forwarded-for')
-    const ip = (forwardedFor ? forwardedFor.split(',').pop()?.trim() : undefined) ||
+    const ip = request.ip ||
+               (forwardedFor ? forwardedFor.split(',').pop()?.trim() : undefined) ||
                request.headers.get('x-real-ip') ||
                'unknown'
 
