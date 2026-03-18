@@ -44,6 +44,7 @@ export function TaskTabs({ tasks, currentTaskId, onSwitchTask, onNewTask, onRetr
           <Tooltip key={task.id} delayDuration={300}>
             <TooltipTrigger asChild>
               <button
+                aria-label={`Switch to task: ${task.title}`}
                 onClick={() => onSwitchTask(task.id)}
                 aria-label={`Switch to task ${task.title}`}
                 className={cn(

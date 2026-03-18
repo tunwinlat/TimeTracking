@@ -245,8 +245,11 @@ export default function HomePage() {
 
           {/* Tasks / Risks tab switcher — only visible when a project is selected */}
           {selectedProjectId && selectedProjectId !== 'none' && (
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md border dark:border-slate-700 flex-shrink-0">
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md border dark:border-slate-700 flex-shrink-0" role="tablist" aria-label="Project views">
               <button
+                role="tab"
+                aria-selected={activeTab === 'tasks'}
+                aria-label="View tasks"
                 onClick={() => setActiveTab('tasks')}
                 className={cn(
                   'px-2.5 py-1 rounded text-xs font-bold transition-all flex items-center gap-1.5',
@@ -259,6 +262,9 @@ export default function HomePage() {
                 <span className="hidden sm:inline">Tasks</span>
               </button>
               <button
+                role="tab"
+                aria-selected={activeTab === 'risks'}
+                aria-label="View risks"
                 onClick={() => setActiveTab('risks')}
                 className={cn(
                   'px-2.5 py-1 rounded text-xs font-bold transition-all flex items-center gap-1.5',
