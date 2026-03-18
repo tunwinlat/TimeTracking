@@ -200,6 +200,7 @@ export function NewTaskDialog({ open, onOpenChange, onTaskCreated, projectId, pr
                     key={index}
                     type="button"
                     onClick={() => applySuggestion(suggestion.template)}
+                    aria-label={`Use template ${suggestion.template}`}
                     className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors"
                   >
                     <span className="mr-1">{suggestion.icon}</span>

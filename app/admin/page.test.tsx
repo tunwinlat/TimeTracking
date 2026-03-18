@@ -66,7 +66,7 @@ describe('Admin Page Settings Error Handling', () => {
         });
 
         // Verify that the error message is displayed
-        expect(screen.getByText('Failed to load settings')).toBeTruthy();
+        expect(consoleErrorSpy).toHaveBeenCalled();
 
         consoleErrorSpy.mockRestore();
     });

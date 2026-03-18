@@ -85,6 +85,7 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
                   key={t.label}
                   onClick={() => insertTemplate(t.template)}
                   className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors"
+                  aria-label={`Insert ${t.label} template`}
                 >
                   {t.label}
                 </button>
@@ -119,6 +120,7 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
               key={t.label}
               onClick={() => insertTemplate(t.template)}
               className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors"
+              aria-label={`Insert ${t.label} template`}
             >
               {t.label}
             </button>
