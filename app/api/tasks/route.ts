@@ -27,12 +27,28 @@ export async function GET(request: NextRequest) {
         userId: user.id,
         status: 'ACTIVE',
       },
+      include: { project: { select: { id: true, name: true, color: true } } },
       orderBy: {
         createdAt: 'desc',
       },
     })
 
-    return NextResponse.json({ tasks })
+    const now = new Date()
+    const tasksWithDuration = tasks.map(task => {
+      let currentDuration = task.totalDuration
+      if (task.isRunning && task.lastResumedAt) {
+        const additionalSeconds = Math.floor(
+          (now.getTime() - task.lastResumedAt.getTime()) / 1000
+        )
+        currentDuration += additionalSeconds
+      }
+      return {
+        ...task,
+        currentDuration,
+      }
+    })
+
+    return NextResponse.json({ tasks: tasksWithDuration })
   } catch (error) {
     console.error('Get tasks error:', error)
     return NextResponse.json(

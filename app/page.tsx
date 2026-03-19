@@ -60,23 +60,19 @@ export default function HomePage() {
 
   const fetchTasks = useCallback(async () => {
     try {
-      const [tasksRes, currentTaskRes] = await Promise.all([
-        fetch('/api/tasks'),
-        fetch('/api/tasks/current'),
-      ])
+      const tasksRes = await fetch('/api/tasks')
 
       // Silently ignore auth errors — AuthProvider handles the redirect
-      if (tasksRes.status === 401 || currentTaskRes.status === 401) return
+      if (tasksRes.status === 401) return
       if (!tasksRes.ok) throw new Error('Failed to fetch tasks')
-      if (!currentTaskRes.ok) throw new Error('Failed to fetch current task')
 
-      const [tasksData, currentTaskData] = await Promise.all([
-        tasksRes.json(),
-        currentTaskRes.json(),
-      ])
+      const tasksData = await tasksRes.json()
 
-      setTasks(tasksData.tasks)
-      setCurrentTask(currentTaskData.task)
+      const allTasks = tasksData.tasks
+      const activeTask = allTasks.find((t: Task) => t.isCurrent) || null
+
+      setTasks(allTasks)
+      setCurrentTask(activeTask)
     } catch (error) {
       console.error('Error fetching tasks:', error)
       toast.error('Failed to load tasks')
