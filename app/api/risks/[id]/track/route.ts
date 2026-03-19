@@ -74,16 +74,20 @@ export async function POST(
       where: { userId: user.id, isRunning: true, id: { not: task.id } }
     })
 
-    for (const rt of runningTasks) {
+    if (runningTasks.length > 0) {
       const now = new Date()
-      const sessionDuration = Math.floor((now.getTime() - rt.lastResumedAt!.getTime()) / 1000)
-      await prisma.task.update({
-        where: { id: rt.id },
-        data: {
-          isRunning: false,
-          totalDuration: rt.totalDuration + sessionDuration
-        }
-      })
+      await prisma.$transaction(
+        runningTasks.map((rt) => {
+          const sessionDuration = Math.floor((now.getTime() - rt.lastResumedAt!.getTime()) / 1000)
+          return prisma.task.update({
+            where: { id: rt.id },
+            data: {
+              isRunning: false,
+              totalDuration: rt.totalDuration + sessionDuration
+            }
+          })
+        })
+      )
     }
 
     // Now set our target task to running and current
