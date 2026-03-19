@@ -25,6 +25,14 @@ export const createUserSchema = z.object({
   isAdmin: z.boolean().optional(),
 })
 
+export const updateUserSchema = z.object({
+  username: z.string().min(3, 'Username must be at least 3 characters').optional(),
+  email: z.string().email('Invalid email address').optional(),
+  password: passwordSchema.optional(),
+  isAdmin: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+})
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
   newPassword: passwordSchema,
@@ -53,6 +61,7 @@ export const craftConfigSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>
 export type RegisterInput = z.infer<typeof registerSchema>
 export type CreateUserInput = z.infer<typeof createUserSchema>
+export type UpdateUserInput = z.infer<typeof updateUserSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
 export type TaskInput = z.infer<typeof taskSchema>
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession, hashPassword } from '@/lib/auth'
+import { updateUserSchema } from '@/lib/validation'
 
 // Middleware to check if user is admin
 async function requireAdmin(request: NextRequest) {
@@ -37,9 +38,20 @@ export async function PATCH(
   try {
     const { id: userId } = await params
     const body = await request.json()
-    const { isAdmin, isActive, password } = body
+    const result = updateUserSchema.safeParse(body)
+
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid input', details: result.error.flatten() },
+        { status: 400 }
+      )
+    }
+
+    const { username, email, isAdmin, isActive, password } = result.data
 
     const updateData: any = {}
+    if (username !== undefined) updateData.username = username
+    if (email !== undefined) updateData.email = email
     if (isAdmin !== undefined) updateData.isAdmin = isAdmin
     if (isActive !== undefined) updateData.isActive = isActive
     if (password) {
