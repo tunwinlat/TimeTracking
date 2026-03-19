@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 import { craftConfigSchema } from '@/lib/validation'
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
 
     const { apiUrl, apiKey, folderId, isActive } = result.data
 
-    const updateData: any = {
+    const updateData: Prisma.CraftConfigUpdateInput = {
       apiUrl: apiUrl || null,
       folderId: folderId || null,
       isActive,
