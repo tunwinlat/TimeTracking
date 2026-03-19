@@ -179,6 +179,7 @@ export function RiskManagement({ projectId, projectName = 'Project', onTasksChan
                 "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5",
                 viewMode === 'both' ? "bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400" : "text-slate-500 hover:text-slate-700"
               )}
+              aria-label="Split View"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               <span className="hidden lg:inline">Split</span>
@@ -189,6 +190,7 @@ export function RiskManagement({ projectId, projectName = 'Project', onTasksChan
                 "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5",
                 viewMode === 'matrix' ? "bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400" : "text-slate-500 hover:text-slate-700"
               )}
+              aria-label="Matrix View"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               <span className="hidden lg:inline">Matrix</span>
@@ -199,6 +201,7 @@ export function RiskManagement({ projectId, projectName = 'Project', onTasksChan
                 "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5",
                 viewMode === 'table' ? "bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400" : "text-slate-500 hover:text-slate-700"
               )}
+              aria-label="Table View"
             >
               <TableIcon className="w-3.5 h-3.5" />
               <span className="hidden lg:inline">Table</span>
