@@ -1,0 +1,269 @@
+import { describe, expect, test } from "bun:test";
+import {
+  loginSchema,
+  registerSchema,
+  createUserSchema,
+  updateUserSchema,
+  changePasswordSchema,
+  taskSchema,
+  updateTaskSchema,
+  craftConfigSchema
+} from "./validation";
+
+describe("Validation Schemas", () => {
+
+  describe("loginSchema", () => {
+    test("valid payload", () => {
+      const result = loginSchema.safeParse({ username: "john", password: "password123" });
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid - missing fields", () => {
+      const result = loginSchema.safeParse({});
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.length).toBe(2);
+      }
+    });
+
+    test("invalid - empty strings", () => {
+      const result = loginSchema.safeParse({ username: "", password: "" });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(e => e.message === "Username is required")).toBe(true);
+        expect(result.error.issues.some(e => e.message === "Password is required")).toBe(true);
+      }
+    });
+  });
+
+  describe("passwordSchema (indirectly tested via registerSchema)", () => {
+    test("valid strong password", () => {
+      const result = registerSchema.safeParse({
+        username: "john",
+        email: "john@example.com",
+        password: "StrongPassword1!"
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid - too short", () => {
+      const result = registerSchema.safeParse({
+        username: "john",
+        email: "john@example.com",
+        password: "Str1!"
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(e => e.message === "Password must be at least 8 characters")).toBe(true);
+      }
+    });
+
+    test("invalid - no uppercase", () => {
+      const result = registerSchema.safeParse({
+        username: "john",
+        email: "john@example.com",
+        password: "weakpassword1!"
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(e => e.message === "Password must contain at least one uppercase letter")).toBe(true);
+      }
+    });
+
+    test("invalid - no lowercase", () => {
+      const result = registerSchema.safeParse({
+        username: "john",
+        email: "john@example.com",
+        password: "WEAKPASSWORD1!"
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(e => e.message === "Password must contain at least one lowercase letter")).toBe(true);
+      }
+    });
+
+    test("invalid - no number", () => {
+      const result = registerSchema.safeParse({
+        username: "john",
+        email: "john@example.com",
+        password: "StrongPassword!"
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(e => e.message === "Password must contain at least one number")).toBe(true);
+      }
+    });
+
+    test("invalid - no special character", () => {
+      const result = registerSchema.safeParse({
+        username: "john",
+        email: "john@example.com",
+        password: "StrongPassword1"
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(e => e.message === "Password must contain at least one special character")).toBe(true);
+      }
+    });
+  });
+
+  describe("registerSchema", () => {
+    test("invalid email", () => {
+      const result = registerSchema.safeParse({
+        username: "john",
+        email: "invalid-email",
+        password: "StrongPassword1!"
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(e => e.message === "Invalid email address")).toBe(true);
+      }
+    });
+
+    test("username too short", () => {
+      const result = registerSchema.safeParse({
+        username: "jo",
+        email: "john@example.com",
+        password: "StrongPassword1!"
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(e => e.message === "Username must be at least 3 characters")).toBe(true);
+      }
+    });
+  });
+
+  describe("createUserSchema", () => {
+    test("valid with isAdmin", () => {
+      const result = createUserSchema.safeParse({
+        username: "admin",
+        email: "admin@example.com",
+        password: "StrongPassword1!",
+        isAdmin: true
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("valid without isAdmin", () => {
+      const result = createUserSchema.safeParse({
+        username: "user",
+        email: "user@example.com",
+        password: "StrongPassword1!"
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe("updateUserSchema", () => {
+    test("valid partial update", () => {
+      const result = updateUserSchema.safeParse({
+        username: "newname",
+        isActive: false
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid partial update (bad email)", () => {
+      const result = updateUserSchema.safeParse({
+        email: "bad-email"
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("changePasswordSchema", () => {
+    test("valid change", () => {
+      const result = changePasswordSchema.safeParse({
+        currentPassword: "oldpassword",
+        newPassword: "StrongPassword2!"
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid missing currentPassword", () => {
+      const result = changePasswordSchema.safeParse({
+        currentPassword: "",
+        newPassword: "StrongPassword2!"
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("taskSchema", () => {
+    test("valid task", () => {
+      const result = taskSchema.safeParse({ title: "My Task" });
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid missing title", () => {
+      const result = taskSchema.safeParse({ title: "" });
+      expect(result.success).toBe(false);
+    });
+
+    test("invalid title too long", () => {
+      const result = taskSchema.safeParse({ title: "a".repeat(101) });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("updateTaskSchema", () => {
+    test("valid partial update", () => {
+      const result = updateTaskSchema.safeParse({
+        notes: "Some notes",
+        totalDuration: 100,
+        pauseOnSwitch: true
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid duration negative", () => {
+      const result = updateTaskSchema.safeParse({ totalDuration: -1 });
+      expect(result.success).toBe(false);
+    });
+
+    test("valid dates", () => {
+      const result = updateTaskSchema.safeParse({
+        startedAt: new Date().toISOString(),
+        endedAt: new Date().toISOString()
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid dates", () => {
+      const result = updateTaskSchema.safeParse({
+        startedAt: "invalid-date",
+        endedAt: "invalid-date"
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("craftConfigSchema", () => {
+    test("valid config with empty url", () => {
+      const result = craftConfigSchema.safeParse({
+        apiUrl: "",
+        isActive: false
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("valid config with proper url", () => {
+      const result = craftConfigSchema.safeParse({
+        apiUrl: "https://api.craft.do",
+        apiKey: "secret",
+        folderId: "folder123",
+        isActive: true
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid url", () => {
+      const result = craftConfigSchema.safeParse({
+        apiUrl: "not-a-url",
+        isActive: true
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+});
