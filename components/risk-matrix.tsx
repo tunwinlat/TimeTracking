@@ -2,6 +2,11 @@
 
 import React from 'react'
 import { cn } from '@/lib/utils'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 interface Risk {
   id: string
@@ -62,17 +67,22 @@ export function RiskMatrix({ risks, onCellClick, onRiskClick }: RiskMatrixProps)
                       
                       <div className="flex flex-wrap gap-0.5 justify-center">
                         {cellRisks.map((risk) => (
-                          <div
-                            key={risk.id}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              onRiskClick?.(risk.id)
-                            }}
-                            className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/30 dark:bg-black/20 border border-white/40 flex items-center justify-center text-[8px] sm:text-[10px] font-bold shadow-sm hover:scale-110 hover:bg-white/50 transition-transform cursor-pointer"
-                            title={risk.title}
-                          >
-                            {risk.title.charAt(0).toUpperCase()}
-                          </div>
+                          <Tooltip key={risk.id} delayDuration={300}>
+                            <TooltipTrigger asChild>
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  onRiskClick?.(risk.id)
+                                }}
+                                className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/30 dark:bg-black/20 border border-white/40 flex items-center justify-center text-[8px] sm:text-[10px] font-bold shadow-sm hover:scale-110 hover:bg-white/50 transition-transform cursor-pointer"
+                              >
+                                {risk.title.charAt(0).toUpperCase()}
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">
+                              <p className="text-xs">{risk.title}</p>
+                            </TooltipContent>
+                          </Tooltip>
                         ))}
                       </div>
                     </div>
