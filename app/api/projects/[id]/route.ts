@@ -96,35 +96,37 @@ export async function DELETE(
     const craftConfig = activeTasks[0]?.user.craftConfig
 
     // Auto-complete each active task (same logic as complete day, without creating a Day record)
-    const updateResults = await Promise.all(
-      activeTasks.map(async (task) => {
-        let finalDuration = task.totalDuration
-        if (task.isRunning && task.lastResumedAt) {
-          finalDuration += Math.floor((now.getTime() - task.lastResumedAt.getTime()) / 1000)
-        }
+    const updatesAndSyncs = activeTasks.map((task) => {
+      let finalDuration = task.totalDuration
+      if (task.isRunning && task.lastResumedAt) {
+        finalDuration += Math.floor((now.getTime() - task.lastResumedAt.getTime()) / 1000)
+      }
 
-        const completedTask = await prisma.task.update({
-          where: { id: task.id },
-          data: {
-            status: 'COMPLETED',
-            endedAt: now,
-            totalDuration: finalDuration,
-            isRunning: false,
-            isCurrent: false,
-            craftSyncStatus: craftConfig?.isActive ? 'pending' : 'synced',
-          },
-        })
+      let taskToSync = null
+      if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey && craftConfig.folderId) {
+        taskToSync = { task: { ...task, id: task.id }, finalDuration }
+      }
 
-        let taskToSync = null
-        if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey && craftConfig.folderId) {
-          taskToSync = { task: { ...task, id: task.id }, finalDuration }
-        }
+      return { task, finalDuration, taskToSync }
+    })
 
-        return { completedTask, taskToSync }
+    const updateOperations = updatesAndSyncs.map(({ task, finalDuration }) =>
+      prisma.task.update({
+        where: { id: task.id },
+        data: {
+          status: 'COMPLETED',
+          endedAt: now,
+          totalDuration: finalDuration,
+          isRunning: false,
+          isCurrent: false,
+          craftSyncStatus: craftConfig?.isActive ? 'pending' : 'synced',
+        },
       })
     )
 
-    const tasksToSync = updateResults
+    await prisma.$transaction(updateOperations)
+
+    const tasksToSync = updatesAndSyncs
       .map((r) => r.taskToSync)
       .filter((t): t is { task: any; finalDuration: number } => t !== null)
 
