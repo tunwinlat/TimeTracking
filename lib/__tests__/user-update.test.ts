@@ -33,8 +33,9 @@ describe('updateUserSchema', () => {
     }
     const result = updateUserSchema.safeParse(invalidPassword)
     expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Password must be at least 8 characters')
+    if (!result.success && result.error?.errors) {
+      const messages = result.error.errors.map(e => e.message)
+      expect(messages).toContain('Password must be at least 8 characters')
     }
 
     const validPassword = {

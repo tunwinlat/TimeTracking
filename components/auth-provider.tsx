@@ -37,7 +37,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null)
       }
     } catch (error) {
-      console.error('Auth check error:', error)
       setUser(null)
     } finally {
       setIsLoading(false)
