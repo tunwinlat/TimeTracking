@@ -76,6 +76,7 @@ export function AppHeader() {
           variant="outline"
           size="sm"
           onClick={logout}
+          aria-label="Logout"
         >
           <LogOut className="w-4 h-4 sm:mr-2" />
           <span className="hidden sm:inline">Logout</span>

@@ -16,13 +16,13 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" aria-label="Toggle theme">
           {resolvedTheme === 'dark' ? (
-            <Moon className="w-4 h-4 mr-2" />
+            <Moon className="w-4 h-4 sm:mr-2" />
           ) : (
-            <Sun className="w-4 h-4 mr-2" />
+            <Sun className="w-4 h-4 sm:mr-2" />
           )}
-          Theme
+          <span className="hidden sm:inline">Theme</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
