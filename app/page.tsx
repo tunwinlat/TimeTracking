@@ -177,6 +177,11 @@ export default function HomePage() {
     }
   }
 
+  const handleNotesChange = useCallback((newNotes: string) => {
+    setCurrentTask(prev => prev ? { ...prev, notes: newNotes } : prev)
+    setTasks(prev => prev.map(t => t.id === currentTask?.id ? { ...t, notes: newNotes } : t))
+  }, [currentTask?.id])
+
   const handleRetrySync = async (taskId: string) => {
     try {
       toast.info('Retrying Craft sync...')
@@ -314,7 +319,7 @@ export default function HomePage() {
             <TaskNotes
               taskId={currentTask.id}
               notes={currentTask.notes}
-              onNotesChange={fetchTasks}
+              onNotesChange={handleNotesChange}
             />
           </div>
         ) : tasks.length > 0 ? (
