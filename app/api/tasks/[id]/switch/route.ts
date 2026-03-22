@@ -26,13 +26,24 @@ export async function POST(
 
     const { id: taskId } = await params
 
-    // Verify task belongs to user
-    const targetTask = await prisma.task.findFirst({
-      where: {
-        id: taskId,
-        userId: user.id,
-      },
-    })
+    // Run target and current task queries concurrently
+    const [targetTask, currentTask] = await Promise.all([
+      // Verify task belongs to user
+      prisma.task.findFirst({
+        where: {
+          id: taskId,
+          userId: user.id,
+        },
+      }),
+      // Get current task to handle pausing
+      prisma.task.findFirst({
+        where: {
+          userId: user.id,
+          isCurrent: true,
+          id: { not: taskId },
+        },
+      })
+    ])
 
     if (!targetTask) {
       return NextResponse.json(
@@ -42,15 +53,6 @@ export async function POST(
     }
 
     const now = new Date()
-
-    // Get current task to handle pausing
-    const currentTask = await prisma.task.findFirst({
-      where: {
-        userId: user.id,
-        isCurrent: true,
-        id: { not: taskId },
-      },
-    })
 
     // If there's a current task that's running and should pause on switch
     if (currentTask && currentTask.isRunning && currentTask.pauseOnSwitch) {
