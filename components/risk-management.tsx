@@ -146,7 +146,6 @@ export function RiskManagement({ projectId, projectName = 'Project', onTasksChan
       })
       toast.success('Risk Report generated')
     } catch (error) {
-      console.error('PDF Export error:', error)
       toast.error('Failed to generate PDF')
     } finally {
       setIsExporting(false)
