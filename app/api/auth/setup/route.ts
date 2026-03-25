@@ -9,7 +9,7 @@ export async function GET() {
     const userCount = await prisma.user.count()
     return NextResponse.json({ needsSetup: userCount === 0 })
   } catch (error) {
-    console.error('Setup check error:', error)
+    console.error('Setup check error:', error instanceof Error ? error.message : 'Unknown error')
     return NextResponse.json(
       { error: 'Failed to check setup status' },
       { status: 500 }
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
       user,
     })
   } catch (error) {
-    console.error('Setup error:', error)
+    console.error('Setup error:', error instanceof Error ? error.message : 'Unknown error')
     return NextResponse.json(
       { error: 'Failed to create admin user' },
       { status: 500 }

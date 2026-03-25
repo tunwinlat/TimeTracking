@@ -275,8 +275,17 @@ export default function HistoryPage() {
             {filteredDays.map((day) => (
               <Card key={day.date} className="overflow-hidden">
                 <CardHeader
-                  className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={expandedDay === day.date}
+                  className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   onClick={() => toggleDay(day.date)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      toggleDay(day.date)
+                    }
+                  }}
                 >
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2 text-lg">

@@ -51,6 +51,10 @@ export const updateTaskSchema = z.object({
   pauseOnSwitch: z.boolean().optional(),
 })
 
+export const notesSchema = z.object({
+  notes: z.string().max(10000, 'Notes must be 10000 characters or less').optional(),
+})
+
 export const craftConfigSchema = z.object({
   apiUrl: z.string().url().optional().or(z.literal('')),
   apiKey: z.string().optional(),

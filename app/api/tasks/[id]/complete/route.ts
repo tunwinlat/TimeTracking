@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 import { decrypt } from '@/lib/encryption'
+import { Task } from '@prisma/client'
 
 // Complete a single task - saves immediately, syncs to Craft in background
 export async function POST(
@@ -136,7 +137,7 @@ async function syncTaskToCraftBackground(
   apiUrl: string,
   apiKey: string,
   folderId: string,
-  task: any,
+  task: Task & { project?: { id: string; name: string } | null },
   timeZone?: string
 ) {
   try {

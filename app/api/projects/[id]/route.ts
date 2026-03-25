@@ -77,21 +77,22 @@ export async function DELETE(
 
     const { id } = await params
 
-    const project = await prisma.project.findFirst({
-      where: { id, userId: user.id },
-    })
+    // Fetch project and active tasks concurrently
+    const [project, activeTasks] = await Promise.all([
+      prisma.project.findFirst({
+        where: { id, userId: user.id },
+      }),
+      prisma.task.findMany({
+        where: { projectId: id, userId: user.id, status: 'ACTIVE' },
+        include: { user: { include: { craftConfig: true } } },
+      })
+    ])
 
     if (!project) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 })
     }
 
     const now = new Date()
-
-    // Find all active tasks in this project
-    const activeTasks = await prisma.task.findMany({
-      where: { projectId: id, userId: user.id, status: 'ACTIVE' },
-      include: { user: { include: { craftConfig: true } } },
-    })
 
     const craftConfig = activeTasks[0]?.user.craftConfig
 
@@ -110,7 +111,7 @@ export async function DELETE(
       return { task, finalDuration, taskToSync }
     })
 
-    const updateOperations = updatesAndSyncs.map(({ task, finalDuration }) =>
+    const updateOperations: any[] = updatesAndSyncs.map(({ task, finalDuration }) =>
       prisma.task.update({
         where: { id: task.id },
         data: {
@@ -121,6 +122,14 @@ export async function DELETE(
           isCurrent: false,
           craftSyncStatus: craftConfig?.isActive ? 'pending' : 'synced',
         },
+      })
+    )
+
+    // Archive the project
+    updateOperations.push(
+      prisma.project.update({
+        where: { id },
+        data: { isActive: false },
       })
     )
 
@@ -144,12 +153,6 @@ export async function DELETE(
         )
       }
     }
-
-    // Archive the project
-    await prisma.project.update({
-      where: { id },
-      data: { isActive: false },
-    })
 
     return NextResponse.json({ success: true, completedTasks: activeTasks.length })
   } catch (error) {
