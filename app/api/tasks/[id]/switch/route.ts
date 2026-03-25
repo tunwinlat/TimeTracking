@@ -54,6 +54,8 @@ export async function POST(
 
     const now = new Date()
 
+    const updateOperations = []
+
     // If there's a current task that's running and should pause on switch
     if (currentTask && currentTask.isRunning && currentTask.pauseOnSwitch) {
       // Calculate and save duration
@@ -64,26 +66,30 @@ export async function POST(
         )
       }
 
-      await prisma.task.update({
-        where: { id: currentTask.id },
-        data: {
-          isCurrent: false,
-          isRunning: false,
-          totalDuration: currentTask.totalDuration + additionalDuration,
-        },
-      })
+      updateOperations.push(
+        prisma.task.update({
+          where: { id: currentTask.id },
+          data: {
+            isCurrent: false,
+            isRunning: false,
+            totalDuration: currentTask.totalDuration + additionalDuration,
+          },
+        })
+      )
     } else if (currentTask) {
       // Just unset current, keep running if not pausing on switch
-      await prisma.task.update({
-        where: { id: currentTask.id },
-        data: {
-          isCurrent: false,
-        },
-      })
+      updateOperations.push(
+        prisma.task.update({
+          where: { id: currentTask.id },
+          data: {
+            isCurrent: false,
+          },
+        })
+      )
     }
 
     // Make target task current and resume if it was paused
-    const updateData: any = {
+    const updateData: Parameters<typeof prisma.task.update>[0]['data'] = {
       isCurrent: true,
     }
 
@@ -93,10 +99,18 @@ export async function POST(
       updateData.lastResumedAt = now
     }
 
-    const task = await prisma.task.update({
-      where: { id: taskId },
-      data: updateData,
-    })
+    updateOperations.push(
+      prisma.task.update({
+        where: { id: taskId },
+        data: updateData,
+      })
+    )
+
+    // ⚡ Bolt Performance Optimization:
+    // Execute multiple sequential database updates using a single transaction to reduce network and database round-trips.
+    // The target task is always pushed last, allowing us to easily retrieve it from the results array.
+    const results = await prisma.$transaction(updateOperations)
+    const task = results[results.length - 1]
 
     // Calculate current duration
     let currentDuration = task.totalDuration
