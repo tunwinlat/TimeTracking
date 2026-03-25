@@ -2,6 +2,11 @@
 
 import React from 'react'
 import { cn } from '@/lib/utils'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 interface Risk {
   id: string
@@ -50,8 +55,17 @@ export function RiskMatrix({ risks, onCellClick, onRiskClick }: RiskMatrixProps)
                     <div
                       key={`cell-${l}-${i}`}
                       onClick={() => onCellClick?.(l, i)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          onCellClick?.(l, i)
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Add risk at likelihood ${l} and impact ${i}`}
                       className={cn(
-                        'aspect-square border-[0.5px] border-black/5 dark:border-white/5 flex flex-wrap items-center justify-center p-1 relative transition-colors cursor-pointer group',
+                        'aspect-square border-[0.5px] border-black/5 dark:border-white/5 flex flex-wrap items-center justify-center p-1 relative transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-indigo-500 outline-none',
                         getCellColor(l, i)
                       )}
                     >
@@ -62,17 +76,32 @@ export function RiskMatrix({ risks, onCellClick, onRiskClick }: RiskMatrixProps)
                       
                       <div className="flex flex-wrap gap-0.5 justify-center">
                         {cellRisks.map((risk) => (
-                          <div
-                            key={risk.id}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              onRiskClick?.(risk.id)
-                            }}
-                            className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/30 dark:bg-black/20 border border-white/40 flex items-center justify-center text-[8px] sm:text-[10px] font-bold shadow-sm hover:scale-110 hover:bg-white/50 transition-transform cursor-pointer"
-                            title={risk.title}
-                          >
-                            {risk.title.charAt(0).toUpperCase()}
-                          </div>
+                          <Tooltip key={risk.id} delayDuration={300}>
+                            <TooltipTrigger asChild>
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  onRiskClick?.(risk.id)
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    onRiskClick?.(risk.id)
+                                  }
+                                }}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`Edit risk: ${risk.title}`}
+                                className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/30 dark:bg-black/20 border border-white/40 flex items-center justify-center text-[8px] sm:text-[10px] font-bold shadow-sm hover:scale-110 hover:bg-white/50 transition-transform cursor-pointer focus-visible:ring-2 focus-visible:ring-white outline-none"
+                              >
+                                {risk.title.charAt(0).toUpperCase()}
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">
+                              <p className="text-xs">{risk.title}</p>
+                            </TooltipContent>
+                          </Tooltip>
                         ))}
                       </div>
                     </div>

@@ -74,16 +74,17 @@ export function TaskTabs({ tasks, currentTaskId, onSwitchTask, onNewTask, onRetr
                 {/* Status icons - right side */}
                 <div className="flex items-center gap-1 flex-shrink-0">
                   {task.craftSyncStatus === 'failed' && onRetrySync && (
-                    <span
+                    <button
                       onClick={(e) => {
                         e.stopPropagation()
                         onRetrySync(task.id)
                       }}
-                      className="flex items-center text-amber-500 hover:text-amber-600"
+                      className="flex items-center text-amber-500 hover:text-amber-600 focus-visible:ring-2 focus-visible:ring-amber-500 rounded outline-none"
                       title={task.craftSyncError || 'Sync failed - click to retry'}
+                      aria-label="Retry Craft sync"
                     >
                       <AlertCircle className="w-3 h-3" />
-                    </span>
+                    </button>
                   )}
                   {task.craftSyncStatus === 'synced' && (
                     <CheckCircle className="w-3 h-3 text-green-500" aria-label="Synced to Craft" />

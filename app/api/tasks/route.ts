@@ -92,14 +92,24 @@ export async function POST(request: NextRequest) {
 
     const { title } = result.data
 
-    // Check for existing active task with the same name
-    const existingTask = await prisma.task.findFirst({
-      where: {
-        userId: user.id,
-        title: title.trim(),
-        status: 'ACTIVE',
-      },
-    })
+    // Run existing task and current task queries concurrently
+    const [existingTask, currentTask] = await Promise.all([
+      // Check for existing active task with the same name
+      prisma.task.findFirst({
+        where: {
+          userId: user.id,
+          title: title.trim(),
+          status: 'ACTIVE',
+        },
+      }),
+      // Get current task to properly pause it and save duration
+      prisma.task.findFirst({
+        where: {
+          userId: user.id,
+          isCurrent: true,
+        },
+      })
+    ])
 
     if (existingTask) {
       return NextResponse.json(
@@ -107,14 +117,6 @@ export async function POST(request: NextRequest) {
         { status: 409 }
       )
     }
-
-    // Get current task to properly pause it and save duration
-    const currentTask = await prisma.task.findFirst({
-      where: {
-        userId: user.id,
-        isCurrent: true,
-      },
-    })
 
     // If there's a current task that's running, save its duration before pausing
     if (currentTask && currentTask.isRunning) {

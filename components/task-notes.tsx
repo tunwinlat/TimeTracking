@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 interface TaskNotesProps {
   taskId: string
   notes: string
-  onNotesChange: () => void
+  onNotesChange?: (newNotes: string) => void
 }
 
 // Quick note templates
@@ -44,7 +44,7 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
         if (!response.ok) throw new Error('Failed to save notes')
 
         setSaveStatus('saved')
-        onNotesChange()
+        if (onNotesChange) onNotesChange(newNotes)
       } catch (error) {
         setSaveStatus('idle')
         toast.error('Failed to save notes')

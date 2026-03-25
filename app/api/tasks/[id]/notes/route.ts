@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
+import { notesSchema } from '@/lib/validation'
 
 // Update notes (auto-save)
 export async function PATCH(
@@ -25,7 +26,17 @@ export async function PATCH(
     }
 
     const { id: taskId } = await params
-    const { notes } = await request.json()
+    const body = await request.json()
+
+    const result = notesSchema.safeParse(body)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid input', details: result.error.flatten() },
+        { status: 400 }
+      )
+    }
+
+    const { notes } = result.data
 
     // Verify task belongs to user
     const existingTask = await prisma.task.findFirst({
