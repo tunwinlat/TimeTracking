@@ -19,27 +19,29 @@ export async function POST(
 
     const { id: riskId } = await params
 
-    // 1. Get the risk and project info
-    const risk = await prisma.risk.findFirst({
-      where: { 
-        id: riskId,
-        project: { userId: user.id }
-      },
-      include: { project: true }
-    })
+    // 1. & 2. Get the risk, project info, and any existing active task concurrently
+    const [risk, existingTask] = await Promise.all([
+      prisma.risk.findFirst({
+        where: {
+          id: riskId,
+          project: { userId: user.id }
+        },
+        include: { project: true }
+      }),
+      prisma.task.findFirst({
+        where: {
+          userId: user.id,
+          riskId: riskId,
+          status: 'ACTIVE'
+        }
+      })
+    ])
 
     if (!risk) {
       return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
     }
 
-    // 2. Find if there's already an active task for this risk
-    let task = await prisma.task.findFirst({
-      where: {
-        userId: user.id,
-        riskId: risk.id,
-        status: 'ACTIVE'
-      }
-    })
+    let task = existingTask
 
     if (!task) {
       // 3. Create a new task for this risk mitigation
