@@ -139,6 +139,7 @@ export function TaskTimer({
               size="sm"
               onClick={onPauseToggle}
               className="flex-shrink-0"
+              aria-label={task.isRunning ? 'Pause timer' : 'Resume timer'}
             >
               {task.isRunning ? (
                 <>
@@ -228,19 +229,19 @@ export function TaskTimer({
             <div className="space-y-2">
               <Label>Adjust Duration</Label>
               <div className="flex items-center gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => addTime(-30)}>
+                <Button type="button" variant="outline" size="sm" onClick={() => addTime(-30)} aria-label="Subtract 30 minutes">
                   -30m
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => addTime(-10)}>
+                <Button type="button" variant="outline" size="sm" onClick={() => addTime(-10)} aria-label="Subtract 10 minutes">
                   -10m
                 </Button>
                 <span className="flex-1 text-center font-mono text-lg font-semibold">
                   {durationDelta >= 0 ? '+' : ''}{formatDuration(Math.abs(durationDelta))}
                 </span>
-                <Button type="button" variant="outline" size="sm" onClick={() => addTime(10)}>
+                <Button type="button" variant="outline" size="sm" onClick={() => addTime(10)} aria-label="Add 10 minutes">
                   +10m
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => addTime(30)}>
+                <Button type="button" variant="outline" size="sm" onClick={() => addTime(30)} aria-label="Add 30 minutes">
                   +30m
                 </Button>
               </div>
