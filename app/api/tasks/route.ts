@@ -118,46 +118,60 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const now = new Date()
+
+    const updateOperations = []
+
     // If there's a current task that's running, save its duration before pausing
     if (currentTask && currentTask.isRunning) {
       let additionalDuration = 0
       if (currentTask.lastResumedAt) {
         additionalDuration = Math.floor(
-          (Date.now() - currentTask.lastResumedAt.getTime()) / 1000
+          (now.getTime() - currentTask.lastResumedAt.getTime()) / 1000
         )
       }
-      await prisma.task.update({
-        where: { id: currentTask.id },
-        data: {
-          isCurrent: false,
-          isRunning: false,
-          totalDuration: currentTask.totalDuration + additionalDuration,
-        },
-      })
+      updateOperations.push(
+        prisma.task.update({
+          where: { id: currentTask.id },
+          data: {
+            isCurrent: false,
+            isRunning: false,
+            totalDuration: currentTask.totalDuration + additionalDuration,
+          },
+        })
+      )
     } else if (currentTask) {
       // Just unset current if not running
-      await prisma.task.update({
-        where: { id: currentTask.id },
-        data: {
-          isCurrent: false,
-        },
-      })
+      updateOperations.push(
+        prisma.task.update({
+          where: { id: currentTask.id },
+          data: {
+            isCurrent: false,
+          },
+        })
+      )
     }
 
-    const now = new Date()
-
     // Create new task
-    const task = await prisma.task.create({
-      data: {
-        userId: user.id,
-        title: title.trim(),
-        startedAt: now,
-        isCurrent: true,
-        isRunning: true,
-        lastResumedAt: now,
-        pauseOnSwitch: true, // Default to pause on switch
-      },
-    })
+    updateOperations.push(
+      prisma.task.create({
+        data: {
+          userId: user.id,
+          title: title.trim(),
+          startedAt: now,
+          isCurrent: true,
+          isRunning: true,
+          lastResumedAt: now,
+          pauseOnSwitch: true, // Default to pause on switch
+        },
+      })
+    )
+
+    // ⚡ Bolt Performance Optimization:
+    // Execute multiple sequential database updates using a single transaction to reduce network and database round-trips.
+    // The target task is always pushed last, allowing us to easily retrieve it from the results array.
+    const results = await prisma.$transaction(updateOperations)
+    const task = results[results.length - 1]
 
     return NextResponse.json({ task })
   } catch (error) {
