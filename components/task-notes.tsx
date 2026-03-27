@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
-import { FileText, Check, Sparkles } from 'lucide-react'
+import { FileText, Check, Sparkles, Copy, CheckCheck } from 'lucide-react'
 import { debounce } from '@/lib/debounce'
 import { toast } from 'sonner'
 
@@ -24,6 +24,7 @@ const NOTE_TEMPLATES = [
 export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNotesProps) {
   const [notes, setNotes] = useState(initialNotes)
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'idle'>('saved')
+  const [copied, setCopied] = useState(false)
 
   // Update local notes when prop changes
   useEffect(() => {
@@ -68,6 +69,13 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
     toast.success('Template inserted')
   }
 
+  const handleCopy = () => {
+    navigator.clipboard.writeText(notes)
+    setCopied(true)
+    toast.success('Notes copied to clipboard')
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   return (
     <Card className="flex-1 flex flex-col min-h-[400px]">
       <CardHeader className="pb-3">
@@ -95,12 +103,21 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
               {saveStatus === 'saved' && (
                 <>
                   <Check className="w-4 h-4 text-green-500" />
-                  <span className="text-green-600 hidden sm:inline">Saved</span>
+                  <span className="text-green-600 hidden sm:inline mr-2">Saved</span>
                 </>
               )}
               {saveStatus === 'saving' && (
-                <span className="text-slate-400">Saving...</span>
+                <span className="text-slate-400 mr-2">Saving...</span>
               )}
+              <div className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block" />
+              <button
+                onClick={handleCopy}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none"
+                aria-label="Copy notes to clipboard"
+                title="Copy notes"
+              >
+                {copied ? <CheckCheck className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+              </button>
             </div>
           </div>
         </CardTitle>
