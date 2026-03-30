@@ -46,7 +46,6 @@ export function TaskTabs({ tasks, currentTaskId, onSwitchTask, onNewTask, onRetr
               <button
                 aria-label={`Switch to task: ${task.title}`}
                 onClick={() => onSwitchTask(task.id)}
-                aria-label={`Switch to task ${task.title}`}
                 className={cn(
                   'group flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium whitespace-nowrap transition-all',
                   'min-w-0 flex-shrink-0',
