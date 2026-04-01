@@ -32,26 +32,28 @@ export async function DELETE(
     const { searchParams } = new URL(request.url)
     const timeZone = searchParams.get('tz') || undefined
 
-    // Get user with craft config
-    const userWithConfig = await prisma.user.findUnique({
-      where: { id: user.id },
-      include: { craftConfig: true },
-    })
-
     // Calculate start and end of the day in the user's timezone
     const { startOfDay, endOfDay } = getDayBounds(dateStr, timeZone)
 
-    // Find all completed tasks for this date (in user's timezone)
-    const tasks = await prisma.task.findMany({
-      where: {
-        userId: user.id,
-        status: 'COMPLETED',
-        endedAt: {
-          gte: startOfDay,
-          lte: endOfDay,
+    // Run independent database queries concurrently
+    const [userWithConfig, tasks] = await Promise.all([
+      // Get user with craft config
+      prisma.user.findUnique({
+        where: { id: user.id },
+        include: { craftConfig: true },
+      }),
+      // Find all completed tasks for this date (in user's timezone)
+      prisma.task.findMany({
+        where: {
+          userId: user.id,
+          status: 'COMPLETED',
+          endedAt: {
+            gte: startOfDay,
+            lte: endOfDay,
+          },
         },
-      },
-    })
+      })
+    ])
 
     if (tasks.length === 0) {
       return NextResponse.json(
