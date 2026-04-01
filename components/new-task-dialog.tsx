@@ -10,6 +10,11 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -219,12 +224,37 @@ export function NewTaskDialog({ open, onOpenChange, onTaskCreated, projectId, pr
             >
               Cancel
             </Button>
-            <Button 
-              type="submit" 
-              disabled={!title.trim() || isLoading || isOverLimit}
-            >
-              {isLoading ? 'Creating...' : 'Start Task'}
-            </Button>
+            {(!title.trim() || isLoading || isOverLimit) ? (
+              <Tooltip delayDuration={300}>
+                <TooltipTrigger asChild>
+                  <span tabIndex={0} className="inline-block cursor-not-allowed">
+                    <Button
+                      type="submit"
+                      disabled={true}
+                      className="pointer-events-none w-full sm:w-auto"
+                    >
+                      {isLoading ? 'Creating...' : 'Start Task'}
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  <p>
+                    {isLoading
+                      ? 'Creating task...'
+                      : isOverLimit
+                        ? `Title is too long (max ${MAX_TITLE_LENGTH})`
+                        : 'Task title is required'}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button
+                type="submit"
+                disabled={false}
+              >
+                Start Task
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>
