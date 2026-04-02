@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { verifyPassword, createSession, deleteSession } from '@/lib/auth'
 import { loginSchema } from '@/lib/validation'
 import { loginRateLimiter, loginIpRateLimiter } from '@/lib/rate-limiter'
+import crypto from 'crypto'
 
 // Dummy hash for timing attack prevention
 const DUMMY_HASH = '$2a$12$abcdefghijklmnopqrstuuxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     // Now check if user exists and is active
     if (!user || !user.isActive || !isValid) {
       // Add small random delay to further prevent timing analysis
-      await new Promise(resolve => setTimeout(resolve, Math.random() * 50 + 50))
+      await new Promise(resolve => setTimeout(resolve, crypto.randomInt(50, 100)))
       return NextResponse.json(
         { error: 'Invalid credentials' },
         { status: 401 }
