@@ -1,5 +1,22 @@
 import { z } from 'zod'
 
+export const isExternalUrl = (urlStr: string) => {
+  try {
+    const url = new URL(urlStr)
+    const hostname = url.hostname
+    if (hostname === 'localhost') return false
+    if (hostname.startsWith('127.')) return false // covers 127.0.0.0/8
+    if (hostname === '0.0.0.0') return false
+    if (hostname === '[::1]' || hostname === '[::]') return false // IPv6
+    if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
+    if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
+    if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
+    return true
+  } catch {
+    return false
+  }
+}
+
 export const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
   password: z.string().min(1, 'Password is required').max(72, 'Password must be 72 characters or less'),
@@ -57,7 +74,7 @@ export const notesSchema = z.object({
 })
 
 export const craftConfigSchema = z.object({
-  apiUrl: z.string().url().optional().or(z.literal('')),
+  apiUrl: z.string().url().refine(isExternalUrl, 'Invalid URL: must be an external URL').optional().or(z.literal('')),
   apiKey: z.string().optional(),
   folderId: z.string().optional(),
   isActive: z.boolean(),

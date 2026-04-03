@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  isExternalUrl,
   loginSchema,
   registerSchema,
   createUserSchema,
@@ -9,6 +10,37 @@ import {
   updateTaskSchema,
   craftConfigSchema
 } from "./validation";
+
+describe("isExternalUrl", () => {
+  test("should block local IP addresses and hostnames", () => {
+    expect(isExternalUrl("http://localhost:3000")).toBe(false);
+    expect(isExternalUrl("http://127.0.0.1")).toBe(false);
+    expect(isExternalUrl("http://127.0.0.2")).toBe(false);
+    expect(isExternalUrl("http://127.1.2.3")).toBe(false);
+    expect(isExternalUrl("http://0.0.0.0")).toBe(false);
+    expect(isExternalUrl("http://[::1]")).toBe(false);
+    expect(isExternalUrl("http://[::]")).toBe(false);
+  });
+
+  test("should block private network IP addresses", () => {
+    expect(isExternalUrl("http://10.0.0.1")).toBe(false);
+    expect(isExternalUrl("http://192.168.1.1")).toBe(false);
+    expect(isExternalUrl("http://172.16.0.1")).toBe(false);
+    expect(isExternalUrl("http://172.31.255.255")).toBe(false);
+    expect(isExternalUrl("http://169.254.169.254")).toBe(false); // Cloud metadata
+  });
+
+  test("should block internal domain suffixes", () => {
+    expect(isExternalUrl("http://my-server.local")).toBe(false);
+    expect(isExternalUrl("http://my-server.internal")).toBe(false);
+  });
+
+  test("should allow public external URLs", () => {
+    expect(isExternalUrl("https://api.craft.do")).toBe(true);
+    expect(isExternalUrl("https://google.com")).toBe(true);
+    expect(isExternalUrl("http://93.184.216.34")).toBe(true); // Example.com IP
+  });
+});
 
 describe("Validation Schemas", () => {
 
