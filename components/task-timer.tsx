@@ -111,7 +111,7 @@ export function TaskTimer({
     return (
       <Tooltip delayDuration={200}>
         <TooltipTrigger asChild>
-          <div className="flex flex-col items-start min-w-0 flex-1 mr-4">
+          <div tabIndex={0} className="flex flex-col items-start min-w-0 flex-1 mr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded">
             <span className="text-base font-semibold leading-tight line-clamp-2 break-words">
               {task.title}
             </span>

@@ -88,7 +88,7 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
       <div className="flex items-start justify-between gap-3 mb-2">
         <Tooltip>
           <TooltipTrigger asChild>
-            <h3 className="font-medium text-base break-words line-clamp-2 flex-1 min-w-0 cursor-help">
+            <h3 tabIndex={0} className="font-medium text-base break-words line-clamp-2 flex-1 min-w-0 cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded">
               {task.title}
             </h3>
           </TooltipTrigger>
