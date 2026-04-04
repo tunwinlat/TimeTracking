@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 import { deleteCraftDocument, deleteCraftFolder } from '@/lib/craft'
 import { decrypt } from '@/lib/encryption'
+import { dateStringSchema } from '@/lib/validation'
 
 // Delete all tasks for a specific date
 export async function DELETE(
@@ -27,6 +28,14 @@ export async function DELETE(
     }
 
     const { date: dateStr } = await params
+
+    const dateValidation = dateStringSchema.safeParse(dateStr)
+    if (!dateValidation.success) {
+      return NextResponse.json(
+        { error: 'Invalid date format. Use YYYY-MM-DD' },
+        { status: 400 }
+      )
+    }
 
     // Get timezone from query parameter
     const { searchParams } = new URL(request.url)
