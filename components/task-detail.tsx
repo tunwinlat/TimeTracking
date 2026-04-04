@@ -7,7 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { ExternalLink, Trash2, Type, Save, Clock, FileText } from 'lucide-react'
+import { ExternalLink, Trash2, Type, Save, Clock, FileText, Copy, CheckCheck } from 'lucide-react'
 import { formatDuration, formatTime } from '@/lib/time-utils'
 import { toast } from 'sonner'
 
@@ -30,6 +30,14 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
   const [startedAt, setStartedAt] = useState(task.startedAt)
   const [endedAt, setEndedAt] = useState(task.endedAt)
   const [isSaving, setIsSaving] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopyNotes = () => {
+    navigator.clipboard.writeText(task.notes)
+    setCopied(true)
+    toast.success('Notes copied to clipboard')
+    setTimeout(() => setCopied(false), 2000)
+  }
 
   const handleSave = async () => {
     setIsSaving(true)
@@ -205,9 +213,19 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
             <span className="text-slate-400">({formatDuration(task.totalDuration)})</span>
           </div>
           {task.notes && (
-            <div className="flex items-start gap-2 text-slate-600 dark:text-slate-400">
-              <FileText className="w-4 h-4 mt-0.5" />
-              <p className="whitespace-pre-wrap">{task.notes}</p>
+            <div className="flex items-start gap-2 text-slate-600 dark:text-slate-400 group">
+              <FileText className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="whitespace-pre-wrap">{task.notes}</p>
+              </div>
+              <button
+                onClick={handleCopyNotes}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 outline-none opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                aria-label="Copy notes"
+                title="Copy notes"
+              >
+                {copied ? <CheckCheck className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+              </button>
             </div>
           )}
         </div>
