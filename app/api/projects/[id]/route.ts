@@ -96,33 +96,35 @@ export async function DELETE(
 
     const craftConfig = activeTasks[0]?.user.craftConfig
 
-    // Auto-complete each active task (same logic as complete day, without creating a Day record)
-    const updatesAndSyncs = activeTasks.map((task) => {
-      let finalDuration = task.totalDuration
-      if (task.isRunning && task.lastResumedAt) {
-        finalDuration += Math.floor((now.getTime() - task.lastResumedAt.getTime()) / 1000)
-      }
+    // Combine operations into a single loop to avoid multiple array allocations and passes
+    const { updateOperations, tasksToSync } = activeTasks.reduce(
+      (acc, task) => {
+        let finalDuration = task.totalDuration
+        if (task.isRunning && task.lastResumedAt) {
+          finalDuration += Math.floor((now.getTime() - task.lastResumedAt.getTime()) / 1000)
+        }
 
-      let taskToSync = null
-      if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey && craftConfig.folderId) {
-        taskToSync = { task: { ...task, id: task.id }, finalDuration }
-      }
+        acc.updateOperations.push(
+          prisma.task.update({
+            where: { id: task.id },
+            data: {
+              status: 'COMPLETED',
+              endedAt: now,
+              totalDuration: finalDuration,
+              isRunning: false,
+              isCurrent: false,
+              craftSyncStatus: craftConfig?.isActive ? 'pending' : 'synced',
+            },
+          })
+        )
 
-      return { task, finalDuration, taskToSync }
-    })
+        if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey && craftConfig.folderId) {
+          acc.tasksToSync.push({ task: { ...task, id: task.id }, finalDuration })
+        }
 
-    const updateOperations: any[] = updatesAndSyncs.map(({ task, finalDuration }) =>
-      prisma.task.update({
-        where: { id: task.id },
-        data: {
-          status: 'COMPLETED',
-          endedAt: now,
-          totalDuration: finalDuration,
-          isRunning: false,
-          isCurrent: false,
-          craftSyncStatus: craftConfig?.isActive ? 'pending' : 'synced',
-        },
-      })
+        return acc
+      },
+      { updateOperations: [] as any[], tasksToSync: [] as Array<{ task: any; finalDuration: number }> }
     )
 
     // Archive the project
@@ -134,10 +136,6 @@ export async function DELETE(
     )
 
     await prisma.$transaction(updateOperations)
-
-    const tasksToSync = updatesAndSyncs
-      .map((r) => r.taskToSync)
-      .filter((t): t is { task: any; finalDuration: number } => t !== null)
 
     // Trigger Craft sync in background
     if (tasksToSync.length > 0 && craftConfig) {
