@@ -57,8 +57,12 @@ export default function HistoryPage() {
       if (!response.ok) throw new Error('Failed to fetch completed tasks')
       const data = await response.json()
       // Sort by date descending (newest first)
+      // ⚡ Bolt Performance Optimization:
+      // Replace expensive Date instantiations with standard string comparison.
+      // Since `date` is in ISO format (YYYY-MM-DD), descending string comparison is chronologically accurate
+      // and significantly faster than allocating new Date objects or using `localeCompare`.
       const sortedDays = data.days.sort((a: DayGroup, b: DayGroup) => 
-        new Date(b.date).getTime() - new Date(a.date).getTime()
+        a.date < b.date ? 1 : a.date > b.date ? -1 : 0
       )
       setDays(sortedDays)
     } catch (error) {
