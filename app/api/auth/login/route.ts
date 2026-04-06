@@ -97,10 +97,9 @@ export async function POST(request: NextRequest) {
     const forwardedProto = request.headers.get('x-forwarded-proto')
     const isHttps = forwardedProto === 'https' || request.url.startsWith('https://')
     
-    // For HTTPS or proxied HTTPS, we need sameSite='none' and secure=true
-    // For HTTP, we use sameSite='lax' and secure=false
+    // For enhanced security, session cookies should default to sameSite: 'lax' to minimize cross-site exposure
     const useSecure = isHttps
-    const sameSite = useSecure ? 'none' as const : 'lax' as const
+    const sameSite = 'lax' as const
     
     response.cookies.set('session-token', token, {
       httpOnly: true,
