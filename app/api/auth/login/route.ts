@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { verifyPassword, createSession, deleteSession } from '@/lib/auth'
+import { verifyPassword, regenerateSession } from '@/lib/auth'
 import { loginSchema } from '@/lib/validation'
 import { loginRateLimiter, loginIpRateLimiter } from '@/lib/rate-limiter'
 import crypto from 'crypto'
@@ -76,12 +76,7 @@ export async function POST(request: NextRequest) {
 
     // CRITICAL: Clear any existing session token to prevent session fixation
     const existingToken = request.cookies.get('session-token')?.value
-    if (existingToken) {
-      await deleteSession(existingToken)
-    }
-
-    // Create new session with fresh token
-    const token = await createSession(user.id)
+    const token = await regenerateSession(user.id, existingToken)
 
     // Set cookie
     const response = NextResponse.json({
@@ -97,10 +92,10 @@ export async function POST(request: NextRequest) {
     const forwardedProto = request.headers.get('x-forwarded-proto')
     const isHttps = forwardedProto === 'https' || request.url.startsWith('https://')
     
-    // For HTTPS or proxied HTTPS, we need sameSite='none' and secure=true
+    // For HTTPS or proxied HTTPS, we use sameSite='lax' and secure=true
     // For HTTP, we use sameSite='lax' and secure=false
     const useSecure = isHttps
-    const sameSite = useSecure ? 'none' as const : 'lax' as const
+    const sameSite = 'lax' as const
     
     response.cookies.set('session-token', token, {
       httpOnly: true,

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 import { deleteCraftDocument, deleteCraftFolder } from '@/lib/craft'
 import { decrypt } from '@/lib/encryption'
+import { dateStringSchema } from '@/lib/validation'
 
 // Delete all tasks for a specific date
 export async function DELETE(
@@ -27,6 +28,14 @@ export async function DELETE(
     }
 
     const { date: dateStr } = await params
+
+    const dateValidation = dateStringSchema.safeParse(dateStr)
+    if (!dateValidation.success) {
+      return NextResponse.json(
+        { error: 'Invalid date format. Use YYYY-MM-DD' },
+        { status: 400 }
+      )
+    }
 
     // Get timezone from query parameter
     const { searchParams } = new URL(request.url)
@@ -62,22 +71,26 @@ export async function DELETE(
       )
     }
 
-    // Collect unique folder IDs for Craft deletion
-    const folderIds = new Set<string>()
+    // Collect unique folder IDs and documents to delete for Craft
     const craftConfig = userWithConfig?.craftConfig
 
     // Delete documents from Craft
     if (craftConfig?.isActive && craftConfig.apiUrl && craftConfig.apiKey) {
       const decryptedApiKey = decrypt(craftConfig.apiKey)
-      // First collect all folder IDs synchronously
-      for (const task of tasks) {
-        if (task.craftFolderId) {
-          folderIds.add(task.craftFolderId)
-        }
-      }
 
-      // Extract tasks with Craft doc IDs
-      const docsToDelete = tasks.filter(t => t.craftDocId)
+      // Collect folder IDs and docs in a single pass to avoid multiple array iterations
+      const { folderIds, docsToDelete } = tasks.reduce(
+        (acc, task) => {
+          if (task.craftFolderId) {
+            acc.folderIds.add(task.craftFolderId)
+          }
+          if (task.craftDocId) {
+            acc.docsToDelete.push(task)
+          }
+          return acc
+        },
+        { folderIds: new Set<string>(), docsToDelete: [] as typeof tasks }
+      )
 
       // Delete all documents concurrently
       if (docsToDelete.length > 0) {

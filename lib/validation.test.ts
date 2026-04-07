@@ -8,7 +8,8 @@ import {
   changePasswordSchema,
   taskSchema,
   updateTaskSchema,
-  craftConfigSchema
+  craftConfigSchema,
+  dateStringSchema
 } from "./validation";
 
 describe("isExternalUrl", () => {
@@ -294,6 +295,31 @@ describe("Validation Schemas", () => {
         apiUrl: "not-a-url",
         isActive: true
       });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("dateStringSchema", () => {
+    test("valid date string", () => {
+      const result = dateStringSchema.safeParse("2024-03-15");
+      expect(result.success).toBe(true);
+    });
+
+    test("invalid date format", () => {
+      const result = dateStringSchema.safeParse("03/15/2024");
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].message).toBe("Invalid date format. Use YYYY-MM-DD");
+      }
+    });
+
+    test("invalid date missing parts", () => {
+      const result = dateStringSchema.safeParse("2024-03");
+      expect(result.success).toBe(false);
+    });
+
+    test("invalid date with extra characters", () => {
+      const result = dateStringSchema.safeParse("2024-03-15T00:00:00Z");
       expect(result.success).toBe(false);
     });
   });
