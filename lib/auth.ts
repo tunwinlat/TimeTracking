@@ -52,3 +52,14 @@ export async function deleteSession(token: string): Promise<void> {
     where: { token },
   })
 }
+
+/**
+ * Regenerates a session token for a user to prevent session fixation.
+ * If an old token is provided, it is invalidated before creating a new one.
+ */
+export async function regenerateSession(userId: string, oldToken?: string): Promise<string> {
+  if (oldToken) {
+    await deleteSession(oldToken)
+  }
+  return createSession(userId)
+}
