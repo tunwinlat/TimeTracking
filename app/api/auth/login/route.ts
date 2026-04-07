@@ -92,8 +92,8 @@ export async function POST(request: NextRequest) {
     const forwardedProto = request.headers.get('x-forwarded-proto')
     const isHttps = forwardedProto === 'https' || request.url.startsWith('https://')
     
-    // For HTTPS or proxied HTTPS, we use sameSite='lax' and secure=true
-    // For HTTP, we use sameSite='lax' and secure=false
+    // Use sameSite: 'lax' to prevent cross-site request forgery and cookie exposure
+    // even when using HTTPS.
     const useSecure = isHttps
     const sameSite = 'lax' as const
     
