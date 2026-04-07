@@ -218,7 +218,7 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
               <p className="whitespace-pre-wrap flex-1">{task.notes}</p>
               <button
                 onClick={handleCopyNotes}
-                className="p-1.5 opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none flex-shrink-0"
+                className="p-1.5 opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 flex-shrink-0"
                 aria-label="Copy notes to clipboard"
                 title="Copy notes"
               >
