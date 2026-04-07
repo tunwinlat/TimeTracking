@@ -181,7 +181,6 @@ export function ProjectBar({
           <button
             onClick={() => setIsArchivedOpen(true)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-800"
-            aria-label="View archived projects"
           >
             <ArchiveRestore className="w-3.5 h-3.5" />
           </button>
