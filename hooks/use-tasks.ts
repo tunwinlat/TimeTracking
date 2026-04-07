@@ -24,22 +24,16 @@ export function useTasks() {
 
   const fetchTasks = useCallback(async () => {
     try {
-      // ⚡ Bolt: Run independent API requests in parallel to reduce network wait time
-      const [tasksRes, currentTaskRes] = await Promise.all([
-        fetch('/api/tasks'),
-        fetch('/api/tasks/current')
-      ])
+      // ⚡ Bolt: Consolidated redundant API calls into a single request
+      // Current task is guaranteed to be in the active tasks list
+      const tasksRes = await fetch('/api/tasks')
 
       if (!tasksRes.ok) throw new Error('Failed to fetch tasks')
-      if (!currentTaskRes.ok) throw new Error('Failed to fetch current task')
 
-      const [tasksData, currentTaskData] = await Promise.all([
-        tasksRes.json(),
-        currentTaskRes.json()
-      ])
+      const tasksData = await tasksRes.json()
 
       setTasks(tasksData.tasks)
-      setCurrentTask(currentTaskData.task)
+      setCurrentTask(tasksData.tasks.find((t: Task) => t.isCurrent) || null)
     } catch (error) {
       console.error('Error fetching tasks:', error)
       toast.error('Failed to load tasks')
