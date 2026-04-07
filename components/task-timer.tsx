@@ -52,6 +52,7 @@ export function TaskTimer({
   const [isAdjustOpen, setIsAdjustOpen] = useState(false)
   const [newStartTime, setNewStartTime] = useState('')
   const [durationDelta, setDurationDelta] = useState(0)
+  const [isAdjusting, setIsAdjusting] = useState(false)
 
   // Update display duration every second
   useEffect(() => {
@@ -67,6 +68,7 @@ export function TaskTimer({
   }, [task.isRunning, task.currentDuration, task.totalDuration])
 
   const handleAdjustSubmit = async () => {
+    setIsAdjusting(true)
     try {
       const body: any = {}
       if (newStartTime) {
@@ -91,6 +93,8 @@ export function TaskTimer({
       onAdjustTime()
     } catch (error) {
       toast.error('Failed to adjust time')
+    } finally {
+      setIsAdjusting(false)
     }
   }
 
@@ -251,10 +255,12 @@ export function TaskTimer({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsAdjustOpen(false)}>
+            <Button variant="outline" onClick={() => setIsAdjustOpen(false)} disabled={isAdjusting}>
               Cancel
             </Button>
-            <Button onClick={handleAdjustSubmit}>Save Changes</Button>
+            <Button onClick={handleAdjustSubmit} disabled={isAdjusting}>
+              {isAdjusting ? 'Saving...' : 'Save Changes'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
