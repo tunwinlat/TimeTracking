@@ -32,13 +32,6 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
   const [isSaving, setIsSaving] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const handleCopyNotes = () => {
-    navigator.clipboard.writeText(task.notes)
-    setCopied(true)
-    toast.success('Notes copied to clipboard')
-    setTimeout(() => setCopied(false), 2000)
-  }
-
   const handleSave = async () => {
     setIsSaving(true)
     try {
@@ -91,12 +84,22 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
   }
 
+  const handleCopyNotes = () => {
+    navigator.clipboard.writeText(task.notes)
+    setCopied(true)
+    toast.success('Notes copied to clipboard')
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   return (
     <div className="border rounded-lg p-4 bg-slate-50 dark:bg-slate-800 dark:border-slate-700">
       <div className="flex items-start justify-between gap-3 mb-2">
         <Tooltip>
           <TooltipTrigger asChild>
-            <h3 tabIndex={0} className="font-medium text-base break-words line-clamp-2 flex-1 min-w-0 cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded">
+            <h3
+              className="font-medium text-base break-words line-clamp-2 flex-1 min-w-0 cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm"
+              tabIndex={0}
+            >
               {task.title}
             </h3>
           </TooltipTrigger>
@@ -212,13 +215,11 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
           {task.notes && (
             <div className="flex items-start gap-2 text-slate-600 dark:text-slate-400 group">
               <FileText className="w-4 h-4 mt-0.5 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="whitespace-pre-wrap">{task.notes}</p>
-              </div>
+              <p className="whitespace-pre-wrap flex-1">{task.notes}</p>
               <button
                 onClick={handleCopyNotes}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 outline-none opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                aria-label="Copy notes"
+                className="p-1.5 opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none flex-shrink-0"
+                aria-label="Copy notes to clipboard"
                 title="Copy notes"
               >
                 {copied ? <CheckCheck className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
