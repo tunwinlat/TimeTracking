@@ -40,18 +40,13 @@ export async function GET(request: NextRequest) {
     // Group tasks by date (in user's timezone if provided, otherwise UTC)
     const groupedTasks: { [date: string]: typeof tasks } = {}
     
-    // ⚡ Bolt Performance Optimization:
-    // Instantiate Intl.DateTimeFormat ONCE outside the loop instead of recreating it for every task.
-    // This reduces formatter instantiation overhead from O(n) to O(1), making it significantly faster for many tasks.
-    let formatter: Intl.DateTimeFormat | null = null
-    if (timeZone) {
-      formatter = new Intl.DateTimeFormat('en-US', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        timeZone,
-      })
-    }
+    // ⚡ Bolt: Cache DateTimeFormat instantiation outside the loop for performance
+    const formatter = timeZone ? new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone,
+    }) : undefined
 
     for (const task of tasks) {
       const dateKey = getLocalDateKey(task.endedAt || task.startedAt, formatter)
@@ -79,10 +74,10 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Get date key in YYYY-MM-DD format for a given date and timezone formatter
-function getLocalDateKey(date: Date, formatter: Intl.DateTimeFormat | null): string {
+// Get date key in YYYY-MM-DD format for a given date and timezone
+function getLocalDateKey(date: Date, formatter?: Intl.DateTimeFormat): string {
   if (formatter) {
-    // Format date in the user's timezone using the pre-instantiated formatter
+    // Format date in the user's timezone using pre-instantiated formatter
     const parts = formatter.formatToParts(date)
     const year = parts.find(p => p.type === 'year')?.value
     const month = parts.find(p => p.type === 'month')?.value
