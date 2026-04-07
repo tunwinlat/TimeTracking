@@ -59,10 +59,7 @@ export function TaskHeader({
           <div className="flex-1 min-w-0">
             <Tooltip>
               <TooltipTrigger asChild>
-                <h1
-                  className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-100 break-words line-clamp-2 text-left cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm"
-                  tabIndex={0}
-                >
+                <h1 tabIndex={0} className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-100 break-words line-clamp-2 text-left cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded">
                   {task.title}
                 </h1>
               </TooltipTrigger>

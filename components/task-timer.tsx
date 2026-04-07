@@ -52,7 +52,6 @@ export function TaskTimer({
   const [isAdjustOpen, setIsAdjustOpen] = useState(false)
   const [newStartTime, setNewStartTime] = useState('')
   const [durationDelta, setDurationDelta] = useState(0)
-  const [isAdjusting, setIsAdjusting] = useState(false)
 
   // Update display duration every second
   useEffect(() => {
@@ -68,7 +67,6 @@ export function TaskTimer({
   }, [task.isRunning, task.currentDuration, task.totalDuration])
 
   const handleAdjustSubmit = async () => {
-    setIsAdjusting(true)
     try {
       const body: any = {}
       if (newStartTime) {
@@ -93,8 +91,6 @@ export function TaskTimer({
       onAdjustTime()
     } catch (error) {
       toast.error('Failed to adjust time')
-    } finally {
-      setIsAdjusting(false)
     }
   }
 
@@ -115,10 +111,7 @@ export function TaskTimer({
     return (
       <Tooltip delayDuration={200}>
         <TooltipTrigger asChild>
-          <div
-            className="flex flex-col items-start min-w-0 flex-1 mr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm"
-            tabIndex={0}
-          >
+          <div tabIndex={0} className="flex flex-col items-start min-w-0 flex-1 mr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded">
             <span className="text-base font-semibold leading-tight line-clamp-2 break-words">
               {task.title}
             </span>
@@ -255,12 +248,10 @@ export function TaskTimer({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsAdjustOpen(false)} disabled={isAdjusting}>
+            <Button variant="outline" onClick={() => setIsAdjustOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAdjustSubmit} disabled={isAdjusting}>
-              {isAdjusting ? 'Saving...' : 'Save Changes'}
-            </Button>
+            <Button onClick={handleAdjustSubmit}>Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
