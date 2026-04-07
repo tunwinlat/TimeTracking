@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { validateSession } from '@/lib/auth'
 import { getCraftFolders } from '@/lib/craft'
+import { isExternalUrl } from '@/lib/validation'
 import { z } from 'zod'
 
 const foldersSchema = z.object({
-  apiUrl: z.string().url(),
+  apiUrl: z.string().url().refine(isExternalUrl, 'Invalid URL: must be an external URL'),
   apiKey: z.string().min(1),
 })
 

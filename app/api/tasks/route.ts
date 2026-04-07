@@ -118,54 +118,48 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const now = new Date()
-
-    const updateOperations = []
+    const updateOperations: any[] = []
 
     // If there's a current task that's running, save its duration before pausing
     if (currentTask && currentTask.isRunning) {
       let additionalDuration = 0
       if (currentTask.lastResumedAt) {
         additionalDuration = Math.floor(
-          (now.getTime() - currentTask.lastResumedAt.getTime()) / 1000
+          (Date.now() - currentTask.lastResumedAt.getTime()) / 1000
         )
       }
-      updateOperations.push(
-        prisma.task.update({
-          where: { id: currentTask.id },
-          data: {
-            isCurrent: false,
-            isRunning: false,
-            totalDuration: currentTask.totalDuration + additionalDuration,
-          },
-        })
-      )
+      updateOperations.push(prisma.task.update({
+        where: { id: currentTask.id },
+        data: {
+          isCurrent: false,
+          isRunning: false,
+          totalDuration: currentTask.totalDuration + additionalDuration,
+        },
+      }))
     } else if (currentTask) {
       // Just unset current if not running
-      updateOperations.push(
-        prisma.task.update({
-          where: { id: currentTask.id },
-          data: {
-            isCurrent: false,
-          },
-        })
-      )
+      updateOperations.push(prisma.task.update({
+        where: { id: currentTask.id },
+        data: {
+          isCurrent: false,
+        },
+      }))
     }
 
+    const now = new Date()
+
     // Create new task
-    updateOperations.push(
-      prisma.task.create({
-        data: {
-          userId: user.id,
-          title: title.trim(),
-          startedAt: now,
-          isCurrent: true,
-          isRunning: true,
-          lastResumedAt: now,
-          pauseOnSwitch: true, // Default to pause on switch
-        },
-      })
-    )
+    updateOperations.push(prisma.task.create({
+      data: {
+        userId: user.id,
+        title: title.trim(),
+        startedAt: now,
+        isCurrent: true,
+        isRunning: true,
+        lastResumedAt: now,
+        pauseOnSwitch: true, // Default to pause on switch
+      },
+    }))
 
     // ⚡ Bolt Performance Optimization:
     // Execute multiple sequential database updates using a single transaction to reduce network and database round-trips.
