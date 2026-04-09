@@ -20,7 +20,7 @@ export async function GET() {
 // Create admin user during setup
 export async function POST(request: NextRequest) {
   try {
-    // Check if users already exist
+    // Fast-path check if users already exist
     const userCount = await prisma.user.count()
     if (userCount > 0) {
       return NextResponse.json(
@@ -55,21 +55,30 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create admin user
+    // Hash password after fast-path checks
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin: true,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-      },
+
+    // Strict check and create within transaction to prevent TOCTOU race conditions
+    const user = await prisma.$transaction(async (tx) => {
+      const strictCount = await tx.user.count()
+      if (strictCount > 0) {
+        throw new Error('Setup already completed')
+      }
+
+      return tx.user.create({
+        data: {
+          username,
+          email,
+          passwordHash,
+          isAdmin: true,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+        },
+      })
     })
 
     return NextResponse.json({
