@@ -90,6 +90,7 @@ export function RiskTable({ risks, onEdit, onDelete, onToggleStatus, onTrackTime
                       <button 
                         onClick={() => onToggleStatus(risk.id, risk.status)}
                         className={cn(
+                          "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none rounded-full",
                           "mt-0.5 flex-shrink-0 transition-colors",
                           risk.status === 'mitigated' || risk.status === 'closed'
                             ? "text-emerald-500" 
