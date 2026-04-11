@@ -57,19 +57,28 @@ export async function POST(request: NextRequest) {
 
     // Create admin user
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin: true,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-      },
+
+    // Use transaction to prevent TOCTOU race conditions
+    const user = await prisma.$transaction(async (tx) => {
+      const currentCount = await tx.user.count()
+      if (currentCount > 0) {
+        throw new Error('SETUP_ALREADY_COMPLETED')
+      }
+
+      return tx.user.create({
+        data: {
+          username,
+          email,
+          passwordHash,
+          isAdmin: true,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+        },
+      })
     })
 
     return NextResponse.json({
@@ -77,6 +86,12 @@ export async function POST(request: NextRequest) {
       user,
     })
   } catch (error) {
+    if (error instanceof Error && error.message === 'SETUP_ALREADY_COMPLETED') {
+      return NextResponse.json(
+        { error: 'Setup already completed' },
+        { status: 403 }
+      )
+    }
     console.error('Setup error:', error instanceof Error ? error.message : 'Unknown error')
     return NextResponse.json(
       { error: 'Failed to create admin user' },
