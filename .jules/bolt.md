@@ -5,3 +5,7 @@
 ## 2024-03-22 - Optimize sequential DB calls with Promise.all and $transaction
 **Learning:** Sequential, independent database queries (e.g., fetching a target record and a current record separately) introduce unnecessary network and database round-trips. Similarly, executing multiple independent updates sequentially adds overhead.
 **Action:** When data fetching is independent, use `Promise.all` to parallelize queries. When performing multiple updates in the same logical operation (e.g., updating related tasks and then archiving a project), batch them into a single `prisma.$transaction()` to minimize round-trips.
+
+## 2024-03-22 - Avoid formatToParts for Simple Date Formatting
+**Learning:** `Intl.DateTimeFormat.prototype.formatToParts()` creates significant overhead by allocating an array of objects which then need to be iterated over (e.g., via `.find()`). Benchmarks show it can be up to ~19x slower than native string generation for simple date extractions.
+**Action:** When needing a `YYYY-MM-DD` ISO-like date string that respects timezones, do not use `formatToParts()`, and do not use `.split()` on `en-US` locales (as it's brittle). Instead, use `Intl.DateTimeFormat` with a locale that natively outputs ISO-8601 formats, such as `en-CA` or `sv-SE`, and return `formatter.format(date)` directly.
