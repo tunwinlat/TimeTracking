@@ -199,7 +199,7 @@ export function ProjectBar({
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
                 <p>
-                  Are you sure you want to archive <strong className="text-slate-900 dark:text-slate-100">"{projectToDelete?.name}"</strong>?
+                  Are you sure you want to archive <strong className="text-slate-900 dark:text-slate-100">&quot;{projectToDelete?.name}&quot;</strong>?
                 </p>
                 <p>All active tasks in this project will be <strong>automatically completed</strong> and saved to history. The project can be restored later from the archived projects list.</p>
                 <p className="text-slate-500">Risks associated with this project will be preserved and restored when you bring the project back.</p>
