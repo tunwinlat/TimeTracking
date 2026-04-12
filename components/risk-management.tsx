@@ -171,11 +171,13 @@ export function RiskManagement({ projectId, projectName = 'Project', onTasksChan
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border dark:border-slate-700">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border dark:border-slate-700" role="tablist" aria-label="Risk views">
             <button
+              role="tab"
+              aria-selected={viewMode === 'both'}
               onClick={() => setViewMode('both')}
               className={cn(
-                "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5",
+                "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                 viewMode === 'both' ? "bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400" : "text-slate-500 hover:text-slate-700"
               )}
               aria-label="Split View"
@@ -184,9 +186,11 @@ export function RiskManagement({ projectId, projectName = 'Project', onTasksChan
               <span className="hidden lg:inline">Split</span>
             </button>
             <button
+              role="tab"
+              aria-selected={viewMode === 'matrix'}
               onClick={() => setViewMode('matrix')}
               className={cn(
-                "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5",
+                "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                 viewMode === 'matrix' ? "bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400" : "text-slate-500 hover:text-slate-700"
               )}
               aria-label="Matrix View"
@@ -195,9 +199,11 @@ export function RiskManagement({ projectId, projectName = 'Project', onTasksChan
               <span className="hidden lg:inline">Matrix</span>
             </button>
             <button
+              role="tab"
+              aria-selected={viewMode === 'table'}
               onClick={() => setViewMode('table')}
               className={cn(
-                "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5",
+                "p-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                 viewMode === 'table' ? "bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400" : "text-slate-500 hover:text-slate-700"
               )}
               aria-label="Table View"
