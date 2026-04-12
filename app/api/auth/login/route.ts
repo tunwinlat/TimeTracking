@@ -11,12 +11,9 @@ const DUMMY_HASH = '$2a$12$abcdefghijklmnopqrstuuxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 export async function POST(request: NextRequest) {
   try {
     // Get client IP for rate limiting
-    // Prioritize request.ip, then the last IP in x-forwarded-for (appended by proxy), then x-real-ip
-    const forwardedFor = request.headers.get('x-forwarded-for')
-    const ip = request.ip ||
-               (forwardedFor ? forwardedFor.split(',').pop()?.trim() : undefined) ||
-               request.headers.get('x-real-ip') ||
-               'unknown'
+    // Note: Do not extract from X-Forwarded-For or X-Real-IP to prevent IP spoofing
+    // Only trust request.ip which is set by the Next.js server/proxy
+    const ip = request.ip || 'unknown'
 
     // Check IP-based rate limit first
     try {
