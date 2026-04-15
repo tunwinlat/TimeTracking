@@ -92,9 +92,9 @@ export function RiskMatrix({ risks, onCellClick, onRiskClick }: RiskMatrixProps)
                                 }}
                                 role="button"
                                 tabIndex={0}
-                                aria-label={`Edit risk: ${risk.title}`}
                                 className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/30 dark:bg-black/20 border border-white/40 flex items-center justify-center text-[8px] sm:text-[10px] font-bold shadow-sm hover:scale-110 hover:bg-white/50 transition-transform cursor-pointer focus-visible:ring-2 focus-visible:ring-white outline-none"
                               >
+                                <span className="sr-only">Edit risk: </span>
                                 {risk.title.charAt(0).toUpperCase()}
                               </div>
                             </TooltipTrigger>
