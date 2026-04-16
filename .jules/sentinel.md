@@ -2,3 +2,8 @@
 **Vulnerability:** A basic Zod `z.string().url()` check was used for user-provided URLs that trigger server-side requests (Craft API integration), which is insufficient to prevent SSRF as it allows local and private network addresses.
 **Learning:** The initial fix attempt only blocked `127.0.0.1` and `localhost`, completely missing the rest of the `/8` loopback subnet, the `0.0.0.0` wildcard address, and the `[::1]` IPv6 loopback.
 **Prevention:** Always check the entire loopback subnet (`127.0.0.0/8`), `0.0.0.0`, and IPv6 equivalents when implementing an SSRF blocklist based on parsed hostnames. Also, always add unit tests to the project's standard test suite (`.test.ts`) instead of creating floating scratch scripts.
+
+## 2025-02-14 - Admin Setup TOCTOU Authorization Bypass
+**Vulnerability:** The admin setup endpoint (`app/api/auth/setup/route.ts`) was vulnerable to a Time-of-Check to Time-of-Use (TOCTOU) race condition. It performed an initial fast-path state check (`userCount === 0`) but did not use a database transaction for the actual creation. Multiple concurrent requests could bypass the initial check before the first user was written, leading to multiple admin accounts being created.
+**Learning:** Checking state (like count > 0) outside of the database write operation creates a race condition when operations are executed asynchronously across multiple requests.
+**Prevention:** To prevent TOCTOU race conditions, perform fast-path state checks before any expensive operations (like `bcrypt.hash()`), but always wrap the strict check and the write operations within a single `prisma.$transaction`. Do not pass `{ isolationLevel: 'Serializable' }` to the transaction as Prisma does not support dynamically setting isolation levels for SQLite.
