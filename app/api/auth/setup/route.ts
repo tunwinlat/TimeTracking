@@ -56,26 +56,46 @@ export async function POST(request: NextRequest) {
     }
 
     // Create admin user
+    // Expensive operation is performed outside the transaction
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin: true,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-      },
-    })
 
-    return NextResponse.json({
-      message: 'Admin user created successfully',
-      user,
-    })
+    // Strict check and write in transaction to prevent TOCTOU race condition
+    try {
+      const user = await prisma.$transaction(async (tx) => {
+        const strictCount = await tx.user.count()
+        if (strictCount > 0) {
+          throw new Error('SETUP_ALREADY_COMPLETED')
+        }
+
+        return await tx.user.create({
+          data: {
+            username,
+            email,
+            passwordHash,
+            isAdmin: true,
+          },
+          select: {
+            id: true,
+            username: true,
+            email: true,
+            isAdmin: true,
+          },
+        })
+      })
+
+      return NextResponse.json({
+        message: 'Admin user created successfully',
+        user,
+      })
+    } catch (txError) {
+      if (txError instanceof Error && txError.message === 'SETUP_ALREADY_COMPLETED') {
+        return NextResponse.json(
+          { error: 'Setup already completed' },
+          { status: 403 }
+        )
+      }
+      throw txError
+    }
   } catch (error) {
     console.error('Setup error:', error instanceof Error ? error.message : 'Unknown error')
     return NextResponse.json(

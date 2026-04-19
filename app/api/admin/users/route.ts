@@ -96,25 +96,47 @@ export async function POST(request: NextRequest) {
     }
 
     // Create user
+    // Expensive operation is performed outside the transaction
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-        isActive: true,
-        createdAt: true,
-      },
-    })
 
-    return NextResponse.json({ user })
+    // Strict check and write in transaction to prevent TOCTOU race condition
+    try {
+      const user = await prisma.$transaction(async (tx) => {
+        const strictExisting = await tx.user.findFirst({
+          where: { OR: [{ username }, { email }] }
+        })
+        if (strictExisting) {
+          throw new Error('USER_ALREADY_EXISTS')
+        }
+
+        return await tx.user.create({
+          data: {
+            username,
+            email,
+            passwordHash,
+            isAdmin,
+          },
+          select: {
+            id: true,
+            username: true,
+            email: true,
+            isAdmin: true,
+            isActive: true,
+            createdAt: true,
+          },
+        })
+      })
+
+      return NextResponse.json({ user })
+    } catch (txError) {
+      if (txError instanceof Error && txError.message === 'USER_ALREADY_EXISTS') {
+        return NextResponse.json(
+          { error: 'Username or email already exists' },
+          { status: 409 }
+        )
+      }
+      throw txError
+    }
   } catch (error) {
     console.error('Create user error:', error)
     return NextResponse.json(
