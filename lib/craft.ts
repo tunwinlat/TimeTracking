@@ -94,24 +94,38 @@ function formatDuration(seconds: number): string {
   return parts.join(' ')
 }
 
+// Formatter cache to prevent expensive reinstantiations
+const formatterCache = new Map<string, Intl.DateTimeFormat>()
+
+function getFormatter(key: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  if (!formatterCache.has(key)) {
+    formatterCache.set(key, new Intl.DateTimeFormat('en-US', options))
+  }
+  return formatterCache.get(key)!
+}
+
 // Format date for display with timezone
 function formatDate(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  const key = `date_${timeZone || 'default'}`
+  const formatter = getFormatter(key, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     timeZone: timeZone || undefined,
-  }).format(date)
+  })
+  return formatter.format(date)
 }
 
 // Format time for display with timezone
 function formatTime(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  const key = `time_${timeZone || 'default'}`
+  const formatter = getFormatter(key, {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: timeZone || undefined,
-  }).format(date)
+  })
+  return formatter.format(date)
 }
 
 // Format timezone offset for display (e.g., "PST (UTC-8)")
@@ -119,7 +133,8 @@ function formatTimezoneInfo(timeZone?: string): string {
   if (!timeZone) return ''
   try {
     const now = new Date()
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const key = `tzinfo_${timeZone}`
+    const formatter = getFormatter(key, {
       timeZone,
       timeZoneName: 'short',
     })
@@ -143,7 +158,8 @@ function formatTimezoneInfo(timeZone?: string): string {
 function formatDateISO(date: Date, timeZone?: string): string {
   // Use local date if timezone provided, otherwise use UTC
   if (timeZone) {
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const key = `iso_${timeZone}`
+    const formatter = getFormatter(key, {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
