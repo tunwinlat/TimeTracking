@@ -5,3 +5,6 @@
 ## 2024-03-22 - Optimize sequential DB calls with Promise.all and $transaction
 **Learning:** Sequential, independent database queries (e.g., fetching a target record and a current record separately) introduce unnecessary network and database round-trips. Similarly, executing multiple independent updates sequentially adds overhead.
 **Action:** When data fetching is independent, use `Promise.all` to parallelize queries. When performing multiple updates in the same logical operation (e.g., updating related tasks and then archiving a project), batch them into a single `prisma.$transaction()` to minimize round-trips.
+## 2026-03-14 - Optimize JavaScript Date Formatting Speed
+**Learning:** Repetitive instantiation of `Intl.DateTimeFormat` combined with `formatToParts()` is significantly slower than using the `en-CA` locale with native `.format()` to generate `YYYY-MM-DD` strings.
+**Action:** When formatting dates strictly for `YYYY-MM-DD`, natively use the `en-CA` locale combined with `.format(date)`. Additionally, cache `Intl.DateTimeFormat` instances in a module-level `Map` to prevent the heavy performance overhead of repeated instantiation.

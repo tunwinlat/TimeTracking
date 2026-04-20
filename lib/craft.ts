@@ -94,9 +94,20 @@ function formatDuration(seconds: number): string {
   return parts.join(' ')
 }
 
+// Cache for Intl.DateTimeFormat instances
+const formattersCache = new Map<string, Intl.DateTimeFormat>()
+
+function getFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}-${JSON.stringify(options)}`
+  if (!formattersCache.has(key)) {
+    formattersCache.set(key, new Intl.DateTimeFormat(locale, options))
+  }
+  return formattersCache.get(key)!
+}
+
 // Format date for display with timezone
 function formatDate(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  return getFormatter('en-US', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -107,7 +118,7 @@ function formatDate(date: Date, timeZone?: string): string {
 
 // Format time for display with timezone
 function formatTime(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  return getFormatter('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: timeZone || undefined,
@@ -119,7 +130,7 @@ function formatTimezoneInfo(timeZone?: string): string {
   if (!timeZone) return ''
   try {
     const now = new Date()
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const formatter = getFormatter('en-US', {
       timeZone,
       timeZoneName: 'short',
     })
@@ -143,17 +154,13 @@ function formatTimezoneInfo(timeZone?: string): string {
 function formatDateISO(date: Date, timeZone?: string): string {
   // Use local date if timezone provided, otherwise use UTC
   if (timeZone) {
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const formatter = getFormatter('en-CA', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
       timeZone,
     })
-    const parts = formatter.formatToParts(date)
-    const year = parts.find(p => p.type === 'year')?.value
-    const month = parts.find(p => p.type === 'month')?.value
-    const day = parts.find(p => p.type === 'day')?.value
-    return `${year}-${month}-${day}`
+    return formatter.format(date)
   }
   return date.toISOString().split('T')[0]
 }
