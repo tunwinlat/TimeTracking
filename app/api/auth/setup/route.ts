@@ -20,9 +20,9 @@ export async function GET() {
 // Create admin user during setup
 export async function POST(request: NextRequest) {
   try {
-    // Check if users already exist
-    const userCount = await prisma.user.count()
-    if (userCount > 0) {
+    // Fast-path check: Check if users already exist before doing expensive work
+    const initialUserCount = await prisma.user.count()
+    if (initialUserCount > 0) {
       return NextResponse.json(
         { error: 'Setup already completed' },
         { status: 403 }
@@ -41,35 +41,43 @@ export async function POST(request: NextRequest) {
 
     const { username, email, password } = result.data
 
-    // Check if username or email already exists
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        OR: [{ username }, { email }],
-      },
-    })
-
-    if (existingUser) {
-      return NextResponse.json(
-        { error: 'Username or email already exists' },
-        { status: 409 }
-      )
-    }
-
-    // Create admin user
+    // Hash password outside transaction (expensive operation)
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin: true,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-      },
+
+    // Execute strict check and create operation atomically
+    const user = await prisma.$transaction(async (tx) => {
+      // Strict check inside transaction to prevent TOCTOU
+      const txUserCount = await tx.user.count()
+      if (txUserCount > 0) {
+        throw new Error('SETUP_COMPLETED')
+      }
+
+      // Check if username or email already exists
+      const existingUser = await tx.user.findFirst({
+        where: {
+          OR: [{ username }, { email }],
+        },
+      })
+
+      if (existingUser) {
+        throw new Error('USER_EXISTS')
+      }
+
+      // Create admin user
+      return tx.user.create({
+        data: {
+          username,
+          email,
+          passwordHash,
+          isAdmin: true,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+        },
+      })
     })
 
     return NextResponse.json({
@@ -77,6 +85,21 @@ export async function POST(request: NextRequest) {
       user,
     })
   } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === 'SETUP_COMPLETED') {
+        return NextResponse.json(
+          { error: 'Setup already completed' },
+          { status: 403 }
+        )
+      }
+      if (error.message === 'USER_EXISTS') {
+        return NextResponse.json(
+          { error: 'Username or email already exists' },
+          { status: 409 }
+        )
+      }
+    }
+
     console.error('Setup error:', error instanceof Error ? error.message : 'Unknown error')
     return NextResponse.json(
       { error: 'Failed to create admin user' },
