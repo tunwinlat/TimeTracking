@@ -86,14 +86,16 @@ export function ProjectBar({
   }
 
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto pb-0" style={{ scrollbarWidth: 'none' }}>
+    <div role="tablist" aria-label="Projects" className="flex items-center gap-1.5 overflow-x-auto pb-0" style={{ scrollbarWidth: 'none' }}>
       {/* "No Project" / Inbox tab */}
       <Tooltip delayDuration={300}>
         <TooltipTrigger asChild>
           <button
+            role="tab"
+            aria-selected={selectedProjectId === 'none'}
             onClick={() => onSelectProject('none')}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 border',
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
               selectedProjectId === 'none'
                 ? 'bg-slate-800 text-white border-slate-800 dark:bg-slate-200 dark:text-slate-900 dark:border-slate-200'
                 : 'bg-transparent text-slate-600 border-slate-200 hover:bg-slate-50 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-slate-800'
@@ -119,9 +121,11 @@ export function ProjectBar({
             <Tooltip delayDuration={300}>
               <TooltipTrigger asChild>
                 <button
+                  role="tab"
+                  aria-selected={isSelected}
                   onClick={() => onSelectProject(project.id)}
                   className={cn(
-                    'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all border',
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                     isSelected
                       ? 'text-white border-transparent shadow-sm'
                       : 'bg-transparent text-slate-600 border-slate-200 hover:bg-slate-50 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-slate-800'
@@ -142,7 +146,7 @@ export function ProjectBar({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors flex-shrink-0"
+                  className="p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   aria-label={`Options for ${project.name}`}
                 >
                   <MoreHorizontal className="w-3.5 h-3.5" />
@@ -168,7 +172,7 @@ export function ProjectBar({
       {/* New Project button */}
       <button
         onClick={onNewProject}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 hover:border-slate-400 dark:hover:border-slate-500"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 hover:border-slate-400 dark:hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         aria-label="Add new project"
       >
         <FolderPlus className="w-3.5 h-3.5" />
@@ -180,7 +184,8 @@ export function ProjectBar({
         <TooltipTrigger asChild>
           <button
             onClick={() => setIsArchivedOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-800"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            aria-label="View archived projects"
           >
             <ArchiveRestore className="w-3.5 h-3.5" />
           </button>
