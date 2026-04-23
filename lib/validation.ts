@@ -62,7 +62,7 @@ export const taskSchema = z.object({
 
 export const updateTaskSchema = z.object({
   title: z.string().min(1).max(100, 'Title must be 100 characters or less').optional(),
-  notes: z.string().optional(),
+  notes: z.string().max(10000, 'Notes must be 10000 characters or less').optional(),
   startedAt: z.string().datetime().optional(),
   endedAt: z.string().datetime().optional(),
   totalDuration: z.number().int().min(0).optional(),
