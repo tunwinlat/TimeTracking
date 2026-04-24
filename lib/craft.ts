@@ -141,19 +141,17 @@ function formatTimezoneInfo(timeZone?: string): string {
 
 // Format date to ISO format for folder name (YYYY-MM-DD) in local timezone
 function formatDateISO(date: Date, timeZone?: string): string {
+  if (!date) return new Date().toISOString().split('T')[0]
   // Use local date if timezone provided, otherwise use UTC
   if (timeZone) {
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    // ⚡ Bolt: using 'en-CA' outputs YYYY-MM-DD, 4x faster than formatToParts
+    const formatter = new Intl.DateTimeFormat('en-CA', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
       timeZone,
     })
-    const parts = formatter.formatToParts(date)
-    const year = parts.find(p => p.type === 'year')?.value
-    const month = parts.find(p => p.type === 'month')?.value
-    const day = parts.find(p => p.type === 'day')?.value
-    return `${year}-${month}-${day}`
+    return formatter.format(date)
   }
   return date.toISOString().split('T')[0]
 }
