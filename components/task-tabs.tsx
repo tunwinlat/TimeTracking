@@ -35,7 +35,7 @@ function smartTruncate(title: string, maxLength: number = 20): string {
 
 export function TaskTabs({ tasks, currentTaskId, onSwitchTask, onNewTask, onRetrySync }: TaskTabsProps) {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-2">
+    <div className="flex items-center gap-2 overflow-x-auto pb-2" role="tablist">
       {tasks.map((task) => {
         const isLongTitle = task.title.length > 25
         const displayTitle = isLongTitle ? smartTruncate(task.title, 25) : task.title
@@ -44,10 +44,12 @@ export function TaskTabs({ tasks, currentTaskId, onSwitchTask, onNewTask, onRetr
           <Tooltip key={task.id} delayDuration={300}>
             <TooltipTrigger asChild>
               <button
+                role="tab"
+                aria-selected={currentTaskId === task.id}
                 aria-label={`Switch to task: ${task.title}`}
                 onClick={() => onSwitchTask(task.id)}
                 className={cn(
-                  'group flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium whitespace-nowrap transition-all',
+                  'group flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                   'min-w-0 flex-shrink-0',
                   currentTaskId === task.id
                     ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100 shadow-sm'
