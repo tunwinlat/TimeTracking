@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     const { username, email, password } = result.data
 
-    // Check if username or email already exists
+    // Fast-path state checks before expensive hashing
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [{ username }, { email }],
@@ -55,21 +55,30 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create admin user
+    // Perform expensive hash operation outside of transaction
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin: true,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-      },
+
+    // Strict check and create in transaction
+    const user = await prisma.$transaction(async (tx) => {
+      const strictUserCount = await tx.user.count()
+      if (strictUserCount > 0) {
+        throw new Error('SETUP_ALREADY_COMPLETED')
+      }
+
+      return await tx.user.create({
+        data: {
+          username,
+          email,
+          passwordHash,
+          isAdmin: true,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+        },
+      })
     })
 
     return NextResponse.json({
@@ -77,6 +86,12 @@ export async function POST(request: NextRequest) {
       user,
     })
   } catch (error) {
+    if (error instanceof Error && error.message === 'SETUP_ALREADY_COMPLETED') {
+      return NextResponse.json(
+        { error: 'Setup already completed' },
+        { status: 403 }
+      )
+    }
     console.error('Setup error:', error instanceof Error ? error.message : 'Unknown error')
     return NextResponse.json(
       { error: 'Failed to create admin user' },
