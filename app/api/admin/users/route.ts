@@ -81,41 +81,61 @@ export async function POST(request: NextRequest) {
 
     const { username, email, password, isAdmin = false } = result.data
 
-    // Check if username or email already exists
-    const existingUser = await prisma.user.findFirst({
+    // Fast path check to prevent CPU DoS before hashing password
+    const existingUserFast = await prisma.user.findFirst({
       where: {
         OR: [{ username }, { email }],
       },
     })
 
-    if (existingUser) {
+    if (existingUserFast) {
       return NextResponse.json(
         { error: 'Username or email already exists' },
         { status: 409 }
       )
     }
 
-    // Create user
+    // Hash password (expensive operation)
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-        isActive: true,
-        createdAt: true,
-      },
+
+    // Execute strict check and creation in a transaction to prevent TOCTOU
+    const user = await prisma.$transaction(async (tx) => {
+      const existingUserStrict = await tx.user.findFirst({
+        where: {
+          OR: [{ username }, { email }],
+        },
+      })
+
+      if (existingUserStrict) {
+        throw new Error('Username or email already exists')
+      }
+
+      return await tx.user.create({
+        data: {
+          username,
+          email,
+          passwordHash,
+          isAdmin,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+          isActive: true,
+          createdAt: true,
+        },
+      })
     })
 
     return NextResponse.json({ user })
   } catch (error) {
+    if (error instanceof Error && error.message === 'Username or email already exists') {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 409 }
+      )
+    }
     console.error('Create user error:', error)
     return NextResponse.json(
       { error: 'Failed to create user' },
