@@ -100,21 +100,6 @@ export async function PATCH(
       )
     }
 
-    // Verify task belongs to user
-    const existingTask = await prisma.task.findFirst({
-      where: {
-        id: taskId,
-        userId: user.id,
-      },
-    })
-
-    if (!existingTask) {
-      return NextResponse.json(
-        { error: 'Task not found' },
-        { status: 404 }
-      )
-    }
-
     const updateData: any = {}
     if (result.data.title !== undefined) updateData.title = result.data.title
     if (result.data.notes !== undefined) updateData.notes = result.data.notes
@@ -123,10 +108,25 @@ export async function PATCH(
     if (result.data.totalDuration !== undefined) updateData.totalDuration = result.data.totalDuration
     if (result.data.pauseOnSwitch !== undefined) updateData.pauseOnSwitch = result.data.pauseOnSwitch
 
-    const task = await prisma.task.update({
-      where: { id: taskId },
+    // ⚡ Bolt Performance Optimization:
+    // Combine task ownership check and update into a single database query using updateManyAndReturn.
+    // This avoids fetching the entire task record first just to verify ownership, saving a database round-trip.
+    const tasks = await prisma.task.updateManyAndReturn({
+      where: {
+        id: taskId,
+        userId: user.id,
+      },
       data: updateData,
     })
+
+    if (tasks.length === 0) {
+      return NextResponse.json(
+        { error: 'Task not found' },
+        { status: 404 }
+      )
+    }
+
+    const task = tasks[0]
 
     return NextResponse.json({ task })
   } catch (error) {

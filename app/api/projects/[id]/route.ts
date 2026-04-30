@@ -23,14 +23,6 @@ export async function PATCH(
     const body = await request.json()
     const { name, color } = body
 
-    const project = await prisma.project.findFirst({
-      where: { id, userId: user.id },
-    })
-
-    if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
-    }
-
     const updateData: { name?: string; color?: string } = {}
     if (name && typeof name === 'string' && name.trim().length > 0) {
       updateData.name = name.trim()
@@ -39,10 +31,19 @@ export async function PATCH(
       updateData.color = color
     }
 
-    const updated = await prisma.project.update({
-      where: { id },
+    // ⚡ Bolt Performance Optimization:
+    // Combine project ownership check and update into a single database query using updateManyAndReturn.
+    // This avoids fetching the entire project record first just to verify ownership, saving a database round-trip.
+    const projects = await prisma.project.updateManyAndReturn({
+      where: { id, userId: user.id },
       data: updateData,
     })
+
+    if (projects.length === 0) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+    }
+
+    const updated = projects[0]
 
     return NextResponse.json({ project: updated })
   } catch (error) {
