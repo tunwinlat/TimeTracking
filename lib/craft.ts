@@ -1,6 +1,24 @@
 import { Task, Risk } from '@prisma/client'
 import { decrypt } from './encryption'
 
+// ⚡ Bolt: Cache Intl.DateTimeFormat instances to avoid expensive repeated instantiations
+const formattersCache = new Map<string, Intl.DateTimeFormat>()
+
+function getFormatter(key: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  if (!formattersCache.has(key)) {
+    formattersCache.set(key, new Intl.DateTimeFormat('en-US', options))
+  }
+  return formattersCache.get(key)!
+}
+
+function getCAFormatter(key: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  if (!formattersCache.has(key)) {
+    formattersCache.set(key, new Intl.DateTimeFormat('en-CA', options))
+  }
+  return formattersCache.get(key)!
+}
+
+
 interface CraftSyncResult {
   success: boolean
   docId?: string
@@ -96,22 +114,26 @@ function formatDuration(seconds: number): string {
 
 // Format date for display with timezone
 function formatDate(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  const key = `date_${timeZone || 'default'}`
+  const formatter = getFormatter(key, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     timeZone: timeZone || undefined,
-  }).format(date)
+  })
+  return formatter.format(date)
 }
 
 // Format time for display with timezone
 function formatTime(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  const key = `time_${timeZone || 'default'}`
+  const formatter = getFormatter(key, {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: timeZone || undefined,
-  }).format(date)
+  })
+  return formatter.format(date)
 }
 
 // Format timezone offset for display (e.g., "PST (UTC-8)")
@@ -119,7 +141,8 @@ function formatTimezoneInfo(timeZone?: string): string {
   if (!timeZone) return ''
   try {
     const now = new Date()
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const key = `tz_${timeZone}`
+    const formatter = getFormatter(key, {
       timeZone,
       timeZoneName: 'short',
     })
@@ -143,17 +166,14 @@ function formatTimezoneInfo(timeZone?: string): string {
 function formatDateISO(date: Date, timeZone?: string): string {
   // Use local date if timezone provided, otherwise use UTC
   if (timeZone) {
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const key = `iso_${timeZone}`
+    const formatter = getCAFormatter(key, {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
       timeZone,
     })
-    const parts = formatter.formatToParts(date)
-    const year = parts.find(p => p.type === 'year')?.value
-    const month = parts.find(p => p.type === 'month')?.value
-    const day = parts.find(p => p.type === 'day')?.value
-    return `${year}-${month}-${day}`
+    return formatter.format(date)
   }
   return date.toISOString().split('T')[0]
 }
