@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
 
     const { username, email, password, isAdmin = false } = result.data
 
-    // Check if username or email already exists
+    // Fast path: Check if username or email already exists
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [{ username }, { email }],
@@ -95,28 +95,52 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create user
+    // Hash password (expensive operation)
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-        isActive: true,
-        createdAt: true,
-      },
+
+    // Strict check and write in a single transaction
+    const user = await prisma.$transaction(async (tx) => {
+      // Re-check for conflicting username or email
+      const txExistingUser = await tx.user.findFirst({
+        where: {
+          OR: [{ username }, { email }],
+        },
+      })
+
+      if (txExistingUser) {
+        throw new Error('USER_ALREADY_EXISTS')
+      }
+
+      // Create user
+      return tx.user.create({
+        data: {
+          username,
+          email,
+          passwordHash,
+          isAdmin,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+          isActive: true,
+          createdAt: true,
+        },
+      })
     })
 
     return NextResponse.json({ user })
   } catch (error) {
     console.error('Create user error:', error)
+
+    if (error instanceof Error && error.message === 'USER_ALREADY_EXISTS') {
+      return NextResponse.json(
+        { error: 'Username or email already exists' },
+        { status: 409 }
+      )
+    }
+
     return NextResponse.json(
       { error: 'Failed to create user' },
       { status: 500 }

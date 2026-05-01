@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     const { username, email, password } = result.data
 
-    // Check if username or email already exists
+    // Fast path: Check if username or email already exists
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [{ username }, { email }],
@@ -55,21 +55,43 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create admin user
+    // Hash password (expensive operation)
     const passwordHash = await hashPassword(password)
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        isAdmin: true,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-      },
+
+    // Strict check and write in a single transaction
+    const user = await prisma.$transaction(async (tx) => {
+      // Re-check user count to prevent concurrent setups
+      const txUserCount = await tx.user.count()
+      if (txUserCount > 0) {
+        throw new Error('SETUP_ALREADY_COMPLETED')
+      }
+
+      // Re-check for conflicting username or email
+      const txExistingUser = await tx.user.findFirst({
+        where: {
+          OR: [{ username }, { email }],
+        },
+      })
+
+      if (txExistingUser) {
+        throw new Error('USER_ALREADY_EXISTS')
+      }
+
+      // Create admin user
+      return tx.user.create({
+        data: {
+          username,
+          email,
+          passwordHash,
+          isAdmin: true,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+        },
+      })
     })
 
     return NextResponse.json({
@@ -78,6 +100,22 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('Setup error:', error instanceof Error ? error.message : 'Unknown error')
+
+    if (error instanceof Error) {
+      if (error.message === 'SETUP_ALREADY_COMPLETED') {
+        return NextResponse.json(
+          { error: 'Setup already completed' },
+          { status: 403 }
+        )
+      }
+      if (error.message === 'USER_ALREADY_EXISTS') {
+        return NextResponse.json(
+          { error: 'Username or email already exists' },
+          { status: 409 }
+        )
+      }
+    }
+
     return NextResponse.json(
       { error: 'Failed to create admin user' },
       { status: 500 }
