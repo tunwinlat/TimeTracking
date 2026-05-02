@@ -7,6 +7,7 @@ const strictPaths = [
   '/api/auth/login',
   '/api/auth/setup',
   '/api/admin/users',
+  '/api/auth/change-password',
 ]
 
 export async function middleware(request: NextRequest) {
