@@ -80,7 +80,8 @@ describe('syncTaskToCraft error handling', () => {
     expect(result.success).toBe(false);
     expect(result.error).toBeDefined();
     // Our target error handling in craft.ts syncTaskToCraft main catch block catches this TypeError
-    expect(result.error).toContain('undefined is not an object');
+    // Note: JS engines differ in message for this error. V8 (Node/Bun) throws "date.toISOString is not a function"
+    expect(result.error).toMatch(/(undefined is not an object|is not a function)/);
   });
 
   test('should handle unknown errors thrown as strings', async () => {
