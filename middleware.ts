@@ -6,6 +6,7 @@ import { apiRateLimiter, strictRateLimiter } from './lib/rate-limiter'
 const strictPaths = [
   '/api/auth/login',
   '/api/auth/setup',
+  '/api/auth/change-password',
   '/api/admin/users',
 ]
 
