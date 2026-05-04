@@ -94,24 +94,48 @@ function formatDuration(seconds: number): string {
   return parts.join(' ')
 }
 
+// Cache for date formatters to prevent excessive Intl.DateTimeFormat instantiations
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+function getDateFormatter(timeZone?: string) {
+  const key = timeZone || 'default'
+  let formatter = dateFormatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      timeZone: timeZone || undefined,
+    })
+    dateFormatters.set(key, formatter)
+  }
+  return formatter
+}
+
 // Format date for display with timezone
 function formatDate(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: timeZone || undefined,
-  }).format(date)
+  return getDateFormatter(timeZone).format(date)
+}
+
+// Cache for time formatters
+const timeFormatters = new Map<string, Intl.DateTimeFormat>()
+function getTimeFormatter(timeZone?: string) {
+  const key = timeZone || 'default'
+  let formatter = timeFormatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: timeZone || undefined,
+    })
+    timeFormatters.set(key, formatter)
+  }
+  return formatter
 }
 
 // Format time for display with timezone
 function formatTime(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: timeZone || undefined,
-  }).format(date)
+  return getTimeFormatter(timeZone).format(date)
 }
 
 // Format timezone offset for display (e.g., "PST (UTC-8)")
@@ -139,21 +163,28 @@ function formatTimezoneInfo(timeZone?: string): string {
   }
 }
 
-// Format date to ISO format for folder name (YYYY-MM-DD) in local timezone
-function formatDateISO(date: Date, timeZone?: string): string {
-  // Use local date if timezone provided, otherwise use UTC
-  if (timeZone) {
-    const formatter = new Intl.DateTimeFormat('en-US', {
+// Cache for ISO formatters
+const isoFormatters = new Map<string, Intl.DateTimeFormat>()
+function getIsoFormatter(timeZone: string) {
+  let formatter = isoFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
       timeZone,
     })
-    const parts = formatter.formatToParts(date)
-    const year = parts.find(p => p.type === 'year')?.value
-    const month = parts.find(p => p.type === 'month')?.value
-    const day = parts.find(p => p.type === 'day')?.value
-    return `${year}-${month}-${day}`
+    isoFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+// Format date to ISO format for folder name (YYYY-MM-DD) in local timezone
+function formatDateISO(date: Date, timeZone?: string): string {
+  // Use local date if timezone provided, otherwise use UTC
+  if (timeZone) {
+    // en-CA locale natively outputs YYYY-MM-DD, avoiding slow formatToParts()
+    return getIsoFormatter(timeZone).format(date)
   }
   return date.toISOString().split('T')[0]
 }
