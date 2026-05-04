@@ -46,10 +46,20 @@ export async function POST(request: NextRequest) {
 
     // Update password
     const newPasswordHash = await hashPassword(newPassword)
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash: newPasswordHash },
-    })
+
+    // Use transaction to update password and invalidate all other sessions securely
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: newPasswordHash },
+      }),
+      prisma.session.deleteMany({
+        where: {
+          userId: user.id,
+          token: { not: token } // Keep current session active
+        }
+      })
+    ])
 
     return NextResponse.json({ message: 'Password changed successfully' })
   } catch (error) {
