@@ -72,6 +72,13 @@ export async function PATCH(
       },
     })
 
+    // If password was changed, invalidate all existing sessions for this user
+    if (password) {
+      await prisma.session.deleteMany({
+        where: { userId: userId }
+      })
+    }
+
     return NextResponse.json({ user })
   } catch (error) {
     console.error('Update user error:', error)

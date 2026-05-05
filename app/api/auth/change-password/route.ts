@@ -51,6 +51,14 @@ export async function POST(request: NextRequest) {
       data: { passwordHash: newPasswordHash },
     })
 
+    // Invalidate all other sessions to prevent account takeover via compromised old sessions
+    await prisma.session.deleteMany({
+      where: {
+        userId: user.id,
+        token: { not: token }
+      }
+    })
+
     return NextResponse.json({ message: 'Password changed successfully' })
   } catch (error) {
     console.error('Change password error:', error)
