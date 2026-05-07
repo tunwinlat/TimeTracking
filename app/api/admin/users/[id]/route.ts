@@ -58,19 +58,43 @@ export async function PATCH(
       updateData.passwordHash = await hashPassword(password)
     }
 
-    const user = await prisma.user.update({
-      where: { id: userId },
-      data: updateData,
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    })
+    // Execute update and potentially session invalidation in a transaction
+    const transaction = []
+
+    transaction.push(
+      prisma.user.update({
+        where: { id: userId },
+        data: updateData,
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      })
+    )
+
+    // If password is changed, explicitly invalidate existing sessions for that user.
+    // If the admin is updating their own password, preserve their current session token.
+    if (password) {
+      const sessionTokenToKeep = userId === auth.user.id
+        ? request.cookies.get('session-token')?.value
+        : undefined;
+
+      transaction.push(
+        prisma.session.deleteMany({
+          where: {
+            userId: userId,
+            ...(sessionTokenToKeep ? { token: { not: sessionTokenToKeep } } : {}),
+          },
+        })
+      )
+    }
+
+    const [user] = await prisma.$transaction(transaction)
 
     return NextResponse.json({ user })
   } catch (error) {
