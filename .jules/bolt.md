@@ -5,3 +5,7 @@
 ## 2024-03-22 - Optimize sequential DB calls with Promise.all and $transaction
 **Learning:** Sequential, independent database queries (e.g., fetching a target record and a current record separately) introduce unnecessary network and database round-trips. Similarly, executing multiple independent updates sequentially adds overhead.
 **Action:** When data fetching is independent, use `Promise.all` to parallelize queries. When performing multiple updates in the same logical operation (e.g., updating related tasks and then archiving a project), batch them into a single `prisma.$transaction()` to minimize round-trips.
+
+## 2024-05-10 - Optimize Date Formatting with en-CA Locale
+**Learning:** Using `Intl.DateTimeFormat().formatToParts()` to manually extract and reconstruct a `YYYY-MM-DD` date string is extremely slow (incurs array allocations and loop overhead).
+**Action:** Use the `en-CA` locale with `{ year: 'numeric', month: '2-digit', day: '2-digit' }` to natively and directly output `YYYY-MM-DD` via the much faster `.format(date)` method. This bypasses the need for manual parsing.
