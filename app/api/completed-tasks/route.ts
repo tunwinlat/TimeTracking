@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
     const groupedTasks: { [date: string]: typeof tasks } = {}
     
     // ⚡ Bolt: Cache DateTimeFormat instantiation outside the loop for performance
-    const formatter = timeZone ? new Intl.DateTimeFormat('en-US', {
+    const formatter = timeZone ? new Intl.DateTimeFormat('en-CA', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -77,12 +77,8 @@ export async function GET(request: NextRequest) {
 // Get date key in YYYY-MM-DD format for a given date and timezone
 function getLocalDateKey(date: Date, formatter?: Intl.DateTimeFormat): string {
   if (formatter) {
-    // Format date in the user's timezone using pre-instantiated formatter
-    const parts = formatter.formatToParts(date)
-    const year = parts.find(p => p.type === 'year')?.value
-    const month = parts.find(p => p.type === 'month')?.value
-    const day = parts.find(p => p.type === 'day')?.value
-    return `${year}-${month}-${day}`
+    // ⚡ Bolt: Use native format string (YYYY-MM-DD) instead of slow formatToParts
+    return formatter.format(date)
   }
   // Fallback to UTC date
   return date.toISOString().split('T')[0]
