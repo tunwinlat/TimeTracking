@@ -1,3 +1,4 @@
+/* @jsxImportSource react */
 import "jsdom-global/register";
 import { describe, expect, test, mock, beforeEach, afterEach, spyOn } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
