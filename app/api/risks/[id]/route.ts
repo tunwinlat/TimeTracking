@@ -21,20 +21,13 @@ export async function PATCH(
     const body = await request.json()
     const { title, description, likelihood, impact, mitigationPlan, status } = body
 
-    // Security check: ensure risk belongs to user's project
-    const risk = await prisma.risk.findFirst({
+    // ⚡ Bolt Performance Optimization:
+    // Combine ownership check and update into a single database query to reduce round-trips
+    const updated = await prisma.risk.updateManyAndReturn({
       where: { 
         id,
         project: { userId: user.id }
-      }
-    })
-
-    if (!risk) {
-      return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
-    }
-
-    const updated = await prisma.risk.update({
-      where: { id },
+      },
       data: {
         title: title !== undefined ? title : undefined,
         description: description !== undefined ? description : undefined,
@@ -45,7 +38,11 @@ export async function PATCH(
       }
     })
 
-    return NextResponse.json({ risk: updated })
+    if (updated.length === 0) {
+      return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({ risk: updated[0] })
   } catch (error) {
     console.error('Update risk error:', error)
     return NextResponse.json({ error: 'Failed to update risk' }, { status: 500 })
@@ -69,21 +66,18 @@ export async function DELETE(
 
     const { id } = await params
 
-    // Security check
-    const risk = await prisma.risk.findFirst({
+    // ⚡ Bolt Performance Optimization:
+    // Combine ownership check and delete into a single database query to reduce round-trips
+    const { count } = await prisma.risk.deleteMany({
       where: { 
         id,
         project: { userId: user.id }
       }
     })
 
-    if (!risk) {
+    if (count === 0) {
       return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
     }
-
-    await prisma.risk.delete({
-      where: { id }
-    })
 
     return NextResponse.json({ success: true })
   } catch (error) {
