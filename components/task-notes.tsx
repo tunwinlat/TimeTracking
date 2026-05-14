@@ -92,7 +92,7 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
                 <button
                   key={t.label}
                   onClick={() => insertTemplate(t.template)}
-                  className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors"
+                  className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   aria-label={`Insert ${t.label} template`}
                 >
                   {t.label}
@@ -112,7 +112,7 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
               <div className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block" />
               <button
                 onClick={handleCopy}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none"
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 aria-label="Copy notes to clipboard"
                 title="Copy notes"
               >
@@ -136,7 +136,7 @@ export function TaskNotes({ taskId, notes: initialNotes, onNotesChange }: TaskNo
             <button
               key={t.label}
               onClick={() => insertTemplate(t.template)}
-              className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors"
+              className="text-xs px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               aria-label={`Insert ${t.label} template`}
             >
               {t.label}
