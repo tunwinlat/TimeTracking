@@ -47,7 +47,7 @@ export async function POST(
       return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
     }
 
-    const updateOperations: any[] = []
+    const updateOperations: ReturnType<typeof prisma.task.update>[] = []
     const now = new Date()
 
     let taskId = existingTask?.id
@@ -76,7 +76,7 @@ export async function POST(
     for (const t of tasksToUpdate) {
       if (t.id === taskId) continue
 
-      const updateData: any = { isCurrent: false }
+      const updateData: { isCurrent: boolean; isRunning?: boolean; totalDuration?: number } = { isCurrent: false }
 
       if (t.isRunning) {
         updateData.isRunning = false
