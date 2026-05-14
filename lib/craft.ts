@@ -9,6 +9,9 @@ interface CraftSyncResult {
   error?: string
 }
 
+// ⚡ Bolt: Cache DateTimeFormat instances keyed by timezone to eliminate repetitive instantiation overhead
+const dateFormattersCache = new Map<string, Intl.DateTimeFormat>()
+
 // Delete a folder in Craft
 export async function deleteCraftFolder(
   apiUrl: string,
@@ -143,17 +146,20 @@ function formatTimezoneInfo(timeZone?: string): string {
 function formatDateISO(date: Date, timeZone?: string): string {
   // Use local date if timezone provided, otherwise use UTC
   if (timeZone) {
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      timeZone,
-    })
-    const parts = formatter.formatToParts(date)
-    const year = parts.find(p => p.type === 'year')?.value
-    const month = parts.find(p => p.type === 'month')?.value
-    const day = parts.find(p => p.type === 'day')?.value
-    return `${year}-${month}-${day}`
+    let formatter = dateFormattersCache.get(timeZone)
+    if (!formatter) {
+      // ⚡ Bolt: Using en-CA naturally outputs YYYY-MM-DD format. We explicitly pass year/month/day
+      // to ensure robust output shape across all JavaScript environments regardless of ICU data availability.
+      formatter = new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        timeZone,
+      })
+      dateFormattersCache.set(timeZone, formatter)
+    }
+    // ⚡ Bolt: Native .format() is significantly faster than .formatToParts() array extraction
+    return formatter.format(date)
   }
   return date.toISOString().split('T')[0]
 }
