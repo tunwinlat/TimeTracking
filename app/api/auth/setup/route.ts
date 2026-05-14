@@ -20,9 +20,9 @@ export async function GET() {
 // Create admin user during setup
 export async function POST(request: NextRequest) {
   try {
-    // Check if users already exist
-    const userCount = await prisma.user.count()
-    if (userCount > 0) {
+    // Fast path: Check if users already exist to prevent DoS via expensive hashing
+    const initialUserCount = await prisma.user.count()
+    if (initialUserCount > 0) {
       return NextResponse.json(
         { error: 'Setup already completed' },
         { status: 403 }
@@ -41,30 +41,30 @@ export async function POST(request: NextRequest) {
 
     const { username, email, password } = result.data
 
-    // Check if username or email already exists
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        OR: [{ username }, { email }],
-      },
-    })
-
-    if (existingUser) {
-      return NextResponse.json(
-        { error: 'Username or email already exists' },
-        { status: 409 }
-      )
-    }
-
-    // Create admin user using a transaction to prevent race conditions
-    const passwordHash = await hashPassword(password)
+    // Wrap in a Serializable transaction to prevent TOCTOU race conditions
     const user = await prisma.$transaction(async (tx) => {
-      // Re-check count inside transaction to ensure atomicity
-      const currentCount = await tx.user.count()
-      if (currentCount > 0) {
-        throw new Error('Setup already completed')
+      // Check again inside transaction to prevent race conditions
+      const userCount = await tx.user.count()
+      if (userCount > 0) {
+        throw new Error('SETUP_COMPLETED')
       }
 
-      return tx.user.create({
+      // Check if username or email already exists
+      const existingUser = await tx.user.findFirst({
+        where: {
+          OR: [{ username }, { email }],
+        },
+      })
+
+      if (existingUser) {
+        throw new Error('USER_EXISTS')
+      }
+
+      // Hash password only after confirming we will create the user
+      const passwordHash = await hashPassword(password)
+
+      // Create admin user
+      return await tx.user.create({
         data: {
           username,
           email,
@@ -78,6 +78,8 @@ export async function POST(request: NextRequest) {
           isAdmin: true,
         },
       })
+    }, {
+      isolationLevel: 'Serializable'
     })
 
     return NextResponse.json({
@@ -85,12 +87,20 @@ export async function POST(request: NextRequest) {
       user,
     })
   } catch (error) {
-    console.error('Setup error:', error instanceof Error ? error.message : 'Unknown error')
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    console.error('Setup error:', errorMessage)
 
-    if (error instanceof Error && error.message === 'Setup already completed') {
+    if (errorMessage === 'SETUP_COMPLETED') {
       return NextResponse.json(
         { error: 'Setup already completed' },
         { status: 403 }
+      )
+    }
+
+    if (errorMessage === 'USER_EXISTS') {
+      return NextResponse.json(
+        { error: 'Username or email already exists' },
+        { status: 409 }
       )
     }
 
