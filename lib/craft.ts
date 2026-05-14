@@ -94,24 +94,38 @@ function formatDuration(seconds: number): string {
   return parts.join(' ')
 }
 
+// ⚡ Bolt: Cache Intl.DateTimeFormat instances to avoid expensive instantiation
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function getFormatter(key: string, options: Intl.DateTimeFormatOptions, locale: string = 'en-US'): Intl.DateTimeFormat {
+  if (!formatters.has(key)) {
+    formatters.set(key, new Intl.DateTimeFormat(locale, options))
+  }
+  return formatters.get(key)!
+}
+
 // Format date for display with timezone
 function formatDate(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  const key = `date-${timeZone || 'default'}`
+  const formatter = getFormatter(key, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     timeZone: timeZone || undefined,
-  }).format(date)
+  })
+  return formatter.format(date)
 }
 
 // Format time for display with timezone
 function formatTime(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  const key = `time-${timeZone || 'default'}`
+  const formatter = getFormatter(key, {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: timeZone || undefined,
-  }).format(date)
+  })
+  return formatter.format(date)
 }
 
 // Format timezone offset for display (e.g., "PST (UTC-8)")
@@ -119,7 +133,8 @@ function formatTimezoneInfo(timeZone?: string): string {
   if (!timeZone) return ''
   try {
     const now = new Date()
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const key = `tzinfo-${timeZone}`
+    const formatter = getFormatter(key, {
       timeZone,
       timeZoneName: 'short',
     })
@@ -143,17 +158,15 @@ function formatTimezoneInfo(timeZone?: string): string {
 function formatDateISO(date: Date, timeZone?: string): string {
   // Use local date if timezone provided, otherwise use UTC
   if (timeZone) {
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const key = `iso-${timeZone}`
+    // ⚡ Bolt: Using en-CA locale for native YYYY-MM-DD output without slow formatToParts() array searches
+    const formatter = getFormatter(key, {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
       timeZone,
-    })
-    const parts = formatter.formatToParts(date)
-    const year = parts.find(p => p.type === 'year')?.value
-    const month = parts.find(p => p.type === 'month')?.value
-    const day = parts.find(p => p.type === 'day')?.value
-    return `${year}-${month}-${day}`
+    }, 'en-CA')
+    return formatter.format(date)
   }
   return date.toISOString().split('T')[0]
 }
