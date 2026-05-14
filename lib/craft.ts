@@ -1,6 +1,19 @@
 import { Task, Risk } from '@prisma/client'
 import { decrypt } from './encryption'
 
+// Cache for Intl.DateTimeFormat to improve performance
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
+
+function getCachedDateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const cacheKey = `${locale}-${JSON.stringify(options)}`
+  let formatter = dateTimeFormatCache.get(cacheKey)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options)
+    dateTimeFormatCache.set(cacheKey, formatter)
+  }
+  return formatter
+}
+
 interface CraftSyncResult {
   success: boolean
   docId?: string
@@ -96,7 +109,7 @@ function formatDuration(seconds: number): string {
 
 // Format date for display with timezone
 function formatDate(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  return getCachedDateTimeFormat('en-US', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -107,7 +120,7 @@ function formatDate(date: Date, timeZone?: string): string {
 
 // Format time for display with timezone
 function formatTime(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  return getCachedDateTimeFormat('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: timeZone || undefined,
@@ -119,7 +132,7 @@ function formatTimezoneInfo(timeZone?: string): string {
   if (!timeZone) return ''
   try {
     const now = new Date()
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const formatter = getCachedDateTimeFormat('en-US', {
       timeZone,
       timeZoneName: 'short',
     })
@@ -143,7 +156,7 @@ function formatTimezoneInfo(timeZone?: string): string {
 function formatDateISO(date: Date, timeZone?: string): string {
   // Use local date if timezone provided, otherwise use UTC
   if (timeZone) {
-    const formatter = new Intl.DateTimeFormat('en-CA', {
+    const formatter = getCachedDateTimeFormat('en-CA', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

@@ -19,8 +19,8 @@ export async function POST(
 
     const { id: riskId } = await params
 
-    // 1. & 2. Get the risk, project info, and any existing active task concurrently
-    const [risk, existingTask] = await Promise.all([
+    // 1. & 2. Get the risk, project info, any existing active task, and other current/running tasks concurrently
+    const [risk, existingTask, tasksToUpdate] = await Promise.all([
       prisma.risk.findFirst({
         where: {
           id: riskId,
@@ -34,6 +34,12 @@ export async function POST(
           riskId: riskId,
           status: 'ACTIVE'
         }
+      }),
+      prisma.task.findMany({
+        where: {
+          userId: user.id,
+          OR: [{ isCurrent: true }, { isRunning: true }]
+        }
       })
     ])
 
@@ -41,66 +47,64 @@ export async function POST(
       return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
     }
 
-    let task = existingTask
+    const updateOperations: any[] = []
+    const now = new Date()
 
-    if (!task) {
-      // 3. Create a new task for this risk mitigation
-      task = await prisma.task.create({
+    let taskId = existingTask?.id
+
+    if (!existingTask) {
+      // 3. Create a new task for this risk mitigation if it doesn't exist
+      const newTask = await prisma.task.create({
         data: {
           userId: user.id,
           projectId: risk.projectId,
           riskId: risk.id,
           title: `Mitigation: ${risk.title}`,
           notes: `Tracking risk mitigation for: ${risk.title}\nLikelihood: ${risk.likelihood}, Impact: ${risk.impact}\n\nPlan: ${risk.mitigationPlan}`,
-          startedAt: new Date(),
+          startedAt: now,
           isRunning: true,
-          lastResumedAt: new Date(),
+          lastResumedAt: now,
           isCurrent: true
         }
       })
+      taskId = newTask.id
     }
 
     // 4. Switch to this task (handles pausing others if necessary)
-    // We can call our switch logic directly here or via internal helper
     
-    // Deactivate all other "current" tasks for this user
-    await prisma.task.updateMany({
-      where: { userId: user.id, id: { not: task.id }, isCurrent: true },
-      data: { isCurrent: false }
-    })
+    // Process all other tasks that need updates (not the target task)
+    for (const t of tasksToUpdate) {
+      if (t.id === taskId) continue
 
-    // If another task is running, we should pause it.
-    // However, our standard logic is often that only one task is running.
-    // Let's pause any other running tasks.
-    const runningTasks = await prisma.task.findMany({
-      where: { userId: user.id, isRunning: true, id: { not: task.id } }
-    })
+      const updateData: any = { isCurrent: false }
 
-    if (runningTasks.length > 0) {
-      const now = new Date()
-      await prisma.$transaction(
-        runningTasks.map((rt) => {
-          const sessionDuration = Math.floor((now.getTime() - rt.lastResumedAt!.getTime()) / 1000)
-          return prisma.task.update({
-            where: { id: rt.id },
-            data: {
-              isRunning: false,
-              totalDuration: rt.totalDuration + sessionDuration
-            }
-          })
-        })
-      )
+      if (t.isRunning) {
+        updateData.isRunning = false
+        if (t.lastResumedAt) {
+          const sessionDuration = Math.floor((now.getTime() - t.lastResumedAt.getTime()) / 1000)
+          updateData.totalDuration = t.totalDuration + sessionDuration
+        }
+      }
+
+      updateOperations.push(prisma.task.update({
+        where: { id: t.id },
+        data: updateData
+      }))
     }
 
-    // Now set our target task to running and current
-    const updatedTask = await prisma.task.update({
-      where: { id: task.id },
+    // Add target task update to the transaction
+    updateOperations.push(prisma.task.update({
+      where: { id: taskId! },
       data: {
         isCurrent: true,
         isRunning: true,
-        lastResumedAt: new Date()
+        lastResumedAt: now
       }
-    })
+    }))
+
+    // Execute multiple updates using a single transaction
+    const results = await prisma.$transaction(updateOperations)
+    const updatedTask = results[results.length - 1]
 
     return NextResponse.json({ task: updatedTask })
   } catch (error) {

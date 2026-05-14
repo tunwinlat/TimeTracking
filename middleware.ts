@@ -7,6 +7,7 @@ const strictPaths = [
   '/api/auth/login',
   '/api/auth/setup',
   '/api/admin/users',
+  '/api/auth/change-password',
 ]
 
 export async function middleware(request: NextRequest) {
@@ -15,12 +16,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // Get client IP
-  const forwardedFor = request.headers.get('x-forwarded-for')
-  const ip = request.ip ||
-             (forwardedFor ? forwardedFor.split(',').pop()?.trim() : undefined) ||
-             request.headers.get('x-real-ip') ||
-             'unknown'
+  // Get client IP - rely ONLY on Next.js verified request.ip to prevent spoofing
+  const ip = request.ip || 'unknown'
 
   const path = request.nextUrl.pathname
 

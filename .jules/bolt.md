@@ -9,3 +9,7 @@
 ## 2024-04-12 - Avoid formatToParts for YYYY-MM-DD Date Formatting
 **Learning:** Using `Intl.DateTimeFormat().formatToParts()` to extract year, month, and day and manually concatenate them into a `YYYY-MM-DD` string introduces significant performance overhead, especially inside loops (e.g., grouping tasks by date). This manual extraction was 3-4x slower in benchmarks than native string formatting.
 **Action:** When a reliable `YYYY-MM-DD` output is needed, change the locale from `'en-US'` to `'en-CA'` (or `'sv-SE'`) and return `formatter.format(date)` directly. This natively outputs the ISO 8601-like format efficiently without manual parsing.
+
+## 2026-05-04 - Cache Intl.DateTimeFormat for High-Frequency String Generations
+**Learning:** Instantiating `Intl.DateTimeFormat` within frequently called utility functions (`formatDate`, `formatTime`, `formatDateISO`) causes significant CPU overhead due to V8's slow initialization of ICU formatting objects. Additionally, generating `YYYY-MM-DD` strings via `formatToParts()` is extremely slow compared to native locale outputs.
+**Action:** Always cache `Intl.DateTimeFormat` instances (e.g. using a `Map` keyed by timezone/options) outside the execution path of frequently-called functions. When needing specific output structures like `YYYY-MM-DD`, leverage built-in locales like `en-CA` natively with `.format()` rather than manually parsing `en-US` parts.

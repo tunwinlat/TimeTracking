@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Key } from 'lucide-react'
+import { Key, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 export function ChangePasswordSection() {
@@ -93,6 +93,7 @@ export function ChangePasswordSection() {
             />
           </div>
           <Button type="submit" disabled={isLoading}>
+            {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             {isLoading ? 'Changing...' : 'Change Password'}
           </Button>
         </form>

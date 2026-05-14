@@ -38,27 +38,23 @@ export async function PATCH(
 
     const { notes } = result.data
 
-    // Verify task belongs to user
-    const existingTask = await prisma.task.findFirst({
+    // Combine ownership check and update into a single database query
+    const tasks = await prisma.task.updateManyAndReturn({
       where: {
         id: taskId,
         userId: user.id,
       },
+      data: { notes: notes || '' },
     })
 
-    if (!existingTask) {
+    if (tasks.length === 0) {
       return NextResponse.json(
         { error: 'Task not found' },
         { status: 404 }
       )
     }
 
-    const task = await prisma.task.update({
-      where: { id: taskId },
-      data: { notes: notes || '' },
-    })
-
-    return NextResponse.json({ task })
+    return NextResponse.json({ task: tasks[0] })
   } catch (error) {
     console.error('Update notes error:', error)
     return NextResponse.json(

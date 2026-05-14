@@ -58,19 +58,43 @@ export async function PATCH(
       updateData.passwordHash = await hashPassword(password)
     }
 
-    const user = await prisma.user.update({
-      where: { id: userId },
-      data: updateData,
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        isAdmin: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    })
+    let user
+    if (password) {
+      // Invalidate all sessions when password is changed
+      const results = await prisma.$transaction([
+        prisma.user.update({
+          where: { id: userId },
+          data: updateData,
+          select: {
+            id: true,
+            username: true,
+            email: true,
+            isAdmin: true,
+            isActive: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        }),
+        prisma.session.deleteMany({
+          where: { userId },
+        }),
+      ])
+      user = results[0]
+    } else {
+      user = await prisma.user.update({
+        where: { id: userId },
+        data: updateData,
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          isAdmin: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      })
+    }
 
     return NextResponse.json({ user })
   } catch (error) {

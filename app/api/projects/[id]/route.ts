@@ -23,14 +23,6 @@ export async function PATCH(
     const body = await request.json()
     const { name, color } = body
 
-    const project = await prisma.project.findFirst({
-      where: { id, userId: user.id },
-    })
-
-    if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
-    }
-
     const updateData: { name?: string; color?: string } = {}
     if (name && typeof name === 'string' && name.trim().length > 0) {
       updateData.name = name.trim()
@@ -39,12 +31,17 @@ export async function PATCH(
       updateData.color = color
     }
 
-    const updated = await prisma.project.update({
-      where: { id },
+    // Combine ownership check and update into a single database query
+    const projects = await prisma.project.updateManyAndReturn({
+      where: { id, userId: user.id },
       data: updateData,
     })
 
-    return NextResponse.json({ project: updated })
+    if (projects.length === 0) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({ project: projects[0] })
   } catch (error) {
     console.error('Update project error:', error)
     return NextResponse.json({ error: 'Failed to update project' }, { status: 500 })

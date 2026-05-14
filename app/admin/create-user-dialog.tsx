@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { Loader2 } from 'lucide-react'
 
 interface CreateUserDialogProps {
   isOpen: boolean
@@ -119,6 +120,7 @@ export function CreateUserDialog({ isOpen, onOpenChange, onSuccess }: CreateUser
               Cancel
             </Button>
             <Button type="submit" disabled={isLoading}>
+              {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {isLoading ? 'Creating...' : 'Create User'}
             </Button>
           </DialogFooter>
