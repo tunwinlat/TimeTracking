@@ -1,4 +1,4 @@
-## 2025-02-14 - SSRF Prevention in URL Validation
-**Vulnerability:** A basic Zod `z.string().url()` check was used for user-provided URLs that trigger server-side requests (Craft API integration), which is insufficient to prevent SSRF as it allows local and private network addresses.
-**Learning:** The initial fix attempt only blocked `127.0.0.1` and `localhost`, completely missing the rest of the `/8` loopback subnet, the `0.0.0.0` wildcard address, and the `[::1]` IPv6 loopback.
-**Prevention:** Always check the entire loopback subnet (`127.0.0.0/8`), `0.0.0.0`, and IPv6 equivalents when implementing an SSRF blocklist based on parsed hostnames. Also, always add unit tests to the project's standard test suite (`.test.ts`) instead of creating floating scratch scripts.
+## 2024-05-18 - Prevent IP Spoofing in Rate Limiting
+**Vulnerability:** The application was vulnerable to IP spoofing because it trusted `X-Forwarded-For` and `X-Real-IP` headers directly in its rate limiting logic (`app/api/auth/login/route.ts` and `middleware.ts`). An attacker could bypass rate limits by continuously changing these headers.
+**Learning:** In Next.js (especially when deployed on Vercel or similar platforms), `request.ip` is securely populated by the platform itself. Manually extracting IP addresses from easily modifiable headers like `X-Forwarded-For` re-introduces IP spoofing risks.
+**Prevention:** Always rely strictly on `request.ip` for identifying clients in rate limiters unless you are explicitly parsing a trusted proxy chain. Avoid custom extraction logic for client IPs.
