@@ -253,6 +253,7 @@ export default function HomePage() {
                 aria-label="View tasks"
                 onClick={() => setActiveTab('tasks')}
                 className={cn(
+                  'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
                   'px-2.5 py-1 rounded text-xs font-bold transition-all flex items-center gap-1.5',
                   activeTab === 'tasks'
                     ? 'bg-white dark:bg-slate-700 shadow-sm text-sky-600 dark:text-sky-400'
@@ -268,6 +269,7 @@ export default function HomePage() {
                 aria-label="View risks"
                 onClick={() => setActiveTab('risks')}
                 className={cn(
+                  'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
                   'px-2.5 py-1 rounded text-xs font-bold transition-all flex items-center gap-1.5',
                   activeTab === 'risks'
                     ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400'
