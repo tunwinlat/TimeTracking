@@ -72,6 +72,13 @@ export async function PATCH(
       },
     })
 
+    // If password was changed or user was deactivated, invalidate all their sessions
+    if (password || isActive === false) {
+      await prisma.session.deleteMany({
+        where: { userId: userId }
+      })
+    }
+
     return NextResponse.json({ user })
   } catch (error) {
     console.error('Update user error:', error)
