@@ -21,20 +21,12 @@ export async function PATCH(
     const body = await request.json()
     const { title, description, likelihood, impact, mitigationPlan, status } = body
 
-    // Security check: ensure risk belongs to user's project
-    const risk = await prisma.risk.findFirst({
+    // Security check and update in a single database round-trip
+    const updatedRisks = await prisma.risk.updateManyAndReturn({
       where: { 
         id,
         project: { userId: user.id }
-      }
-    })
-
-    if (!risk) {
-      return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
-    }
-
-    const updated = await prisma.risk.update({
-      where: { id },
+      },
       data: {
         title: title !== undefined ? title : undefined,
         description: description !== undefined ? description : undefined,
@@ -45,7 +37,11 @@ export async function PATCH(
       }
     })
 
-    return NextResponse.json({ risk: updated })
+    if (updatedRisks.length === 0) {
+      return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({ risk: updatedRisks[0] })
   } catch (error) {
     console.error('Update risk error:', error)
     return NextResponse.json({ error: 'Failed to update risk' }, { status: 500 })
@@ -69,21 +65,17 @@ export async function DELETE(
 
     const { id } = await params
 
-    // Security check
-    const risk = await prisma.risk.findFirst({
+    // Security check and delete in a single database round-trip
+    const result = await prisma.risk.deleteMany({
       where: { 
         id,
         project: { userId: user.id }
       }
     })
 
-    if (!risk) {
+    if (result.count === 0) {
       return NextResponse.json({ error: 'Risk not found' }, { status: 404 })
     }
-
-    await prisma.risk.delete({
-      where: { id }
-    })
 
     return NextResponse.json({ success: true })
   } catch (error) {
