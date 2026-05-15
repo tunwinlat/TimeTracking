@@ -6,6 +6,7 @@ export const isExternalUrl = (urlStr: string) => {
     const hostname = url.hostname
     if (hostname === 'localhost') return false
     if (hostname.startsWith('127.')) return false // covers 127.0.0.0/8
+    if (hostname.includes('::ffff:7f') || hostname.includes('::ffff:127.') || hostname.includes('::7f') || hostname.includes('::127.')) return false
     if (hostname === '0.0.0.0') return false
     if (hostname === '[::1]' || hostname === '[::]') return false // IPv6
     if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
