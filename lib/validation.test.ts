@@ -21,6 +21,10 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://0.0.0.0")).toBe(false);
     expect(isExternalUrl("http://[::1]")).toBe(false);
     expect(isExternalUrl("http://[::]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[0:0:0:0:0:ffff:127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[0:0:0:0:0:ffff:7f00:1]")).toBe(false);
   });
 
   test("should block private network IP addresses", () => {
@@ -29,6 +33,13 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://172.16.0.1")).toBe(false);
     expect(isExternalUrl("http://172.31.255.255")).toBe(false);
     expect(isExternalUrl("http://169.254.169.254")).toBe(false); // Cloud metadata
+    expect(isExternalUrl("http://[::ffff:169.254.169.254]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a9fe:a9fe]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:10.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:192.168.1.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:c0a8:101]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:172.16.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:ac10:1]")).toBe(false);
   });
 
   test("should block internal domain suffixes", () => {
