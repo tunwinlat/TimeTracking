@@ -219,16 +219,17 @@ export function TaskTimer({
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Change Start Time</Label>
+              <Label htmlFor="start-time">Change Start Time</Label>
               <Input
+                id="start-time"
                 type="datetime-local"
                 value={newStartTime}
                 onChange={(e) => setNewStartTime(e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label>Adjust Duration</Label>
-              <div className="flex items-center gap-2">
+              <Label id="duration-label">Adjust Duration</Label>
+              <div aria-labelledby="duration-label" role="group" className="flex items-center gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => addTime(-30)} aria-label="Subtract 30 minutes">
                   -30m
                 </Button>
