@@ -11,6 +11,14 @@ export const isExternalUrl = (urlStr: string) => {
     if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
     if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
+
+    // Block IPv4-mapped IPv6 loopbacks and private IPs which normalize to hex
+    if (/^\[::(?:ffff:)?7f/i.test(hostname)) return false // 127.x.x.x
+    if (/^\[::(?:ffff:)?a[0-9a-f]{2}:/i.test(hostname)) return false // 10.x.x.x
+    if (/^\[::(?:ffff:)?c0a8:/i.test(hostname)) return false // 192.168.x.x
+    if (/^\[::(?:ffff:)?a9fe:/i.test(hostname)) return false // 169.254.x.x
+    if (/^\[::(?:ffff:)?ac1[0-9a-f]:/i.test(hostname)) return false // 172.16-31.x.x
+
     return true
   } catch {
     return false
