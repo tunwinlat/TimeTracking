@@ -8,21 +8,21 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(uuid())
-  email         String    @unique
-  username      String    @unique
-  passwordHash  String    @map("password_hash")
-  isAdmin       Boolean   @default(false) @map("is_admin")
-  isActive      Boolean   @default(true) @map("is_active")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
-  
+  id           String   @id @default(uuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  isAdmin      Boolean  @default(false) @map("is_admin")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
   // Relations
-  tasks         Task[]
-  sessions      Session[]
-  craftConfig   CraftConfig?
-  projects      Project[]
-  
+  tasks       Task[]
+  sessions    Session[]
+  craftConfig CraftConfig?
+  projects    Project[]
+
   @@map("users")
 }
 
@@ -32,155 +32,163 @@ model Session {
   token     String   @unique
   expiresAt DateTime @map("expires_at")
   createdAt DateTime @default(now()) @map("created_at")
-  
+
   // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@map("sessions")
 }
 
 model Task {
-  id          String    @id @default(uuid())
-  userId      String    @map("user_id")
-  title       String
-  notes       String    @default("")
-  
+  id     String @id @default(uuid())
+  userId String @map("user_id")
+  title  String
+  notes  String @default("")
+
   // Time tracking
-  startedAt   DateTime  @map("started_at")
-  endedAt     DateTime? @map("ended_at")
-  
+  startedAt DateTime  @map("started_at")
+  endedAt   DateTime? @map("ended_at")
+
   // Duration in seconds (actual working time, accounting for pauses)
-  totalDuration Int     @default(0) @map("total_duration")
-  
+  totalDuration Int @default(0) @map("total_duration")
+
   // Status
-  status      TaskStatus @default(ACTIVE)
-  
+  status TaskStatus @default(ACTIVE)
+
   // Tab settings
   pauseOnSwitch Boolean @default(true) @map("pause_on_switch")
-  
+
   // Is this the currently active task being viewed
-  isCurrent   Boolean   @default(false) @map("is_current")
-  
+  isCurrent Boolean @default(false) @map("is_current")
+
   // Tracking if timer is currently running
-  isRunning   Boolean   @default(true) @map("is_running")
+  isRunning     Boolean   @default(true) @map("is_running")
   lastResumedAt DateTime? @map("last_resumed_at")
-  
+
   // Day completion
-  dayId       String?   @map("day_id")
-  
+  dayId String? @map("day_id")
+
   // Project association (optional)
-  projectId   String?   @map("project_id")
-  
+  projectId String? @map("project_id")
+
   // Risk association (optional)
-  riskId      String?   @map("risk_id")
+  riskId String? @map("risk_id")
 
   // Craft sync info
-  craftDocId  String?   @map("craft_doc_id")
-  craftDocUrl String?   @map("craft_doc_url")
-  craftFolderId String? @map("craft_folder_id")
-  craftSyncedAt DateTime? @map("craft_synced_at")
-  craftSyncError String? @map("craft_sync_error")
-  craftSyncStatus String @default("pending") @map("craft_sync_status") // pending, synced, failed
-  
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  
+  craftDocId      String?   @map("craft_doc_id")
+  craftDocUrl     String?   @map("craft_doc_url")
+  craftFolderId   String?   @map("craft_folder_id")
+  craftSyncedAt   DateTime? @map("craft_synced_at")
+  craftSyncError  String?   @map("craft_sync_error")
+  craftSyncStatus String    @default("pending") @map("craft_sync_status") // pending, synced, failed
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
   // Relations
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  day         Day?      @relation(fields: [dayId], references: [id])
-  project     Project?  @relation(fields: [projectId], references: [id])
-  risk        Risk?     @relation(fields: [riskId], references: [id])
-  
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day     Day?     @relation(fields: [dayId], references: [id])
+  project Project? @relation(fields: [projectId], references: [id])
+  risk    Risk?    @relation(fields: [riskId], references: [id])
+
+  // ⚡ Bolt Performance Optimization:
+  // Added composite indexes to speed up frequently queried field combinations
+  // without triggering full table scans for dashboard and active task queries.
+  @@index([userId, status])
+  @@index([userId, isCurrent])
   @@map("tasks")
 }
 
 model Project {
-  id              String    @id @default(uuid())
-  userId          String    @map("user_id")
-  name            String
-  color           String    @default("#6366f1") // accent color for UI
-  
+  id     String @id @default(uuid())
+  userId String @map("user_id")
+  name   String
+  color  String @default("#6366f1") // accent color for UI
+
   // Craft integration - project folder under the date folder
-  craftFolderId   String?   @map("craft_folder_id")
-  
-  isActive        Boolean   @default(true) @map("is_active")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-  
+  craftFolderId String? @map("craft_folder_id")
+
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
   // Relations
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tasks           Task[]
-  risks           Risk[]
-  
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks Task[]
+  risks Risk[]
+
+  // ⚡ Bolt Performance Optimization:
+  // Added composite index for fast retrieval of active projects in API endpoints.
+  @@index([userId, isActive])
   @@map("projects")
 }
 
 model Risk {
-  id              String    @id @default(uuid())
-  projectId       String    @map("project_id")
-  title           String
-  description     String    @default("")
-  
+  id          String @id @default(uuid())
+  projectId   String @map("project_id")
+  title       String
+  description String @default("")
+
   // 5x5 Risk Matrix coordinates
-  likelihood      Int       @default(3) // 1-5
-  impact          Int       @default(3) // 1-5
-  
+  likelihood Int @default(3) // 1-5
+  impact     Int @default(3) // 1-5
+
   // Mitigation details
-  mitigationPlan  String    @default("") @map("mitigation_plan")
-  status          String    @default("open") // open, mitigated, accepted, closed
-  
+  mitigationPlan String @default("") @map("mitigation_plan")
+  status         String @default("open") // open, mitigated, accepted, closed
+
   // Craft integration
-  craftDocId      String?   @map("craft_doc_id")
-  craftDocUrl     String?   @map("craft_doc_url")
-  
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  craftDocId  String? @map("craft_doc_id")
+  craftDocUrl String? @map("craft_doc_url")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  tasks           Task[]    // Tasks tracked against this risk
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[] // Tasks tracked against this risk
 
   @@map("risks")
 }
 
 model Day {
-  id          String    @id @default(uuid())
-  userId      String    @map("user_id")
-  date        DateTime  @default(now())
-  completedAt DateTime  @map("completed_at")
-  
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  date        DateTime @default(now())
+  completedAt DateTime @map("completed_at")
+
   // Craft integration
-  craftSynced Boolean   @default(false) @map("craft_synced")
-  craftDocUrl String?   @map("craft_doc_url")
-  
-  createdAt   DateTime  @default(now()) @map("created_at")
-  
+  craftSynced Boolean @default(false) @map("craft_synced")
+  craftDocUrl String? @map("craft_doc_url")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
   // Relations
-  tasks       Task[]
-  
+  tasks Task[]
+
   @@map("days")
 }
 
 model CraftConfig {
-  id          String    @id @default(uuid())
-  userId      String    @unique @map("user_id")
-  apiUrl      String?   @map("api_url")
-  apiKey      String?   @map("api_key")
-  folderId    String?   @map("folder_id")
-  isActive    Boolean   @default(false) @map("is_active")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  
+  id        String   @id @default(uuid())
+  userId    String   @unique @map("user_id")
+  apiUrl    String?  @map("api_url")
+  apiKey    String?  @map("api_key")
+  folderId  String?  @map("folder_id")
+  isActive  Boolean  @default(false) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
   // Relations
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@map("craft_configs")
 }
 
 model AppSetting {
-  id        String   @id @default(uuid())
-  key       String   @unique
-  value     String
+  id    String @id @default(uuid())
+  key   String @unique
+  value String
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
