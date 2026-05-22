@@ -11,6 +11,10 @@ export const isExternalUrl = (urlStr: string) => {
     if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
     if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
+
+    // Check for IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1) and standard IPv6 variants
+    if (/^\[::(?:ffff:)?(?:127\.|7f00:|10\.|0?a[0-9a-f]{2}:|192\.168\.|c0a8:|169\.254\.|a9fe:|172\.(?:1[6-9]|2[0-9]|3[0-1])\.|ac1[0-9a-f]:)/i.test(hostname)) return false;
+
     return true
   } catch {
     return false
