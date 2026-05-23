@@ -23,6 +23,19 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://[::]")).toBe(false);
   });
 
+  test("should block IPv4-mapped IPv6 local and private IP addresses", () => {
+    expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:7f00:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:10.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a00:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:192.168.1.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:c0a8:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:172.16.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:ac10:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:169.254.169.254]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a9fe:a9fe]")).toBe(false);
+  });
+
   test("should block private network IP addresses", () => {
     expect(isExternalUrl("http://10.0.0.1")).toBe(false);
     expect(isExternalUrl("http://192.168.1.1")).toBe(false);
