@@ -36,10 +36,24 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://my-server.internal")).toBe(false);
   });
 
+  test("should block IPv4-mapped IPv6 loopbacks and private network IP addresses", () => {
+    expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:7f00:1]")).toBe(false); // 127.0.0.1
+    expect(isExternalUrl("http://[::ffff:10.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a00:1]")).toBe(false); // 10.0.0.1
+    expect(isExternalUrl("http://[::ffff:192.168.1.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:c0a8:101]")).toBe(false); // 192.168.1.1
+    expect(isExternalUrl("http://[::ffff:172.16.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:ac10:1]")).toBe(false); // 172.16.0.1
+    expect(isExternalUrl("http://[::ffff:169.254.169.254]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a9fe:a9fe]")).toBe(false); // 169.254.169.254
+  });
+
   test("should allow public external URLs", () => {
     expect(isExternalUrl("https://api.craft.do")).toBe(true);
     expect(isExternalUrl("https://google.com")).toBe(true);
     expect(isExternalUrl("http://93.184.216.34")).toBe(true); // Example.com IP
+    expect(isExternalUrl("http://[2606:2800:220:1:248:1893:25c8:1946]")).toBe(true); // Example.com IPv6
   });
 });
 
