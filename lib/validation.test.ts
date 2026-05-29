@@ -23,6 +23,13 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://[::]")).toBe(false);
   });
 
+  test("should block IPv4-mapped IPv6 loopbacks and alternative encodings", () => {
+    expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:7f00:1]")).toBe(false);
+    expect(isExternalUrl("http://0177.0.0.1/")).toBe(false);
+    expect(isExternalUrl("http://2130706433/")).toBe(false);
+  });
+
   test("should block private network IP addresses", () => {
     expect(isExternalUrl("http://10.0.0.1")).toBe(false);
     expect(isExternalUrl("http://192.168.1.1")).toBe(false);

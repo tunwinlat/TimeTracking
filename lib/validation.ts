@@ -4,13 +4,33 @@ export const isExternalUrl = (urlStr: string) => {
   try {
     const url = new URL(urlStr)
     const hostname = url.hostname
+
+    // Block localhost
     if (hostname === 'localhost') return false
-    if (hostname.startsWith('127.')) return false // covers 127.0.0.0/8
+
+    // Block 127.0.0.0/8 variants and IPv4-mapped IPv6 variants (e.g. ::ffff:127.0.0.1, ::ffff:7f00:1)
+    if (/^127\./.test(hostname)) return false
+    if (/^\[::(?:ffff:)?(7f[0-9a-f]{2}:|127\.)/i.test(hostname)) return false
+
+    // Block 0.0.0.0 and IPv6 zero address
     if (hostname === '0.0.0.0') return false
-    if (hostname === '[::1]' || hostname === '[::]') return false // IPv6
-    if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
+    if (hostname === '[::1]' || hostname === '[::]') return false // IPv6 loopback and unspecified
+
+    // Block private IP networks (10.0.0.0/8, 192.168.0.0/16, 169.254.0.0/16) and their IPv4-mapped variants
+    if (/^10\./.test(hostname)) return false
+    if (/^\[::(?:ffff:)?(0?a[0-9a-f]{2}:|10\.)/i.test(hostname)) return false
+    if (/^192\.168\./.test(hostname)) return false
+    if (/^\[::(?:ffff:)?(c0a8:|192\.168\.)/i.test(hostname)) return false
+    if (/^169\.254\./.test(hostname)) return false
+    if (/^\[::(?:ffff:)?(a9fe:|169\.254\.)/i.test(hostname)) return false
+
+    // Block private 172.16.0.0/12 (172.16.x.x - 172.31.x.x) and IPv4-mapped variant
     if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
+    if (/^\[::(?:ffff:)?(ac1[0-9a-f]:|172\.(1[6-9]|2[0-9]|3[0-1])\.)/i.test(hostname)) return false
+
+    // Block common internal TLDs
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
+
     return true
   } catch {
     return false
