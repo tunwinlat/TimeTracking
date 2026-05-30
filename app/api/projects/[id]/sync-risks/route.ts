@@ -22,20 +22,20 @@ export async function POST(
     const { id: projectId } = await params
     const { timeZone } = await request.json()
 
-    // 1. Get project and its risks
-    const project = await prisma.project.findFirst({
-      where: { id: projectId, userId: user.id },
-      include: { risks: true }
-    })
+    // ⚡ Bolt: Execute independent queries concurrently to reduce database round-trips
+    const [project, craftConfig] = await Promise.all([
+      prisma.project.findFirst({
+        where: { id: projectId, userId: user.id },
+        include: { risks: true }
+      }),
+      prisma.craftConfig.findUnique({
+        where: { userId: user.id }
+      })
+    ])
 
     if (!project) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 })
     }
-
-    // 2. Get Craft Config
-    const craftConfig = await prisma.craftConfig.findUnique({
-      where: { userId: user.id }
-    })
 
     if (!craftConfig || !craftConfig.isActive || !craftConfig.apiUrl || !craftConfig.apiKey || !craftConfig.folderId) {
       return NextResponse.json({ error: 'Craft integration is not configured or active' }, { status: 400 })
