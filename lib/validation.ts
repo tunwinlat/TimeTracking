@@ -3,13 +3,35 @@ import { z } from 'zod'
 export const isExternalUrl = (urlStr: string) => {
   try {
     const url = new URL(urlStr)
-    const hostname = url.hostname
+    const hostname = url.hostname.toLowerCase()
+
     if (hostname === 'localhost') return false
-    if (hostname.startsWith('127.')) return false // covers 127.0.0.0/8
+
+    // Loopback 127.0.0.0/8
+    if (hostname.startsWith('127.')) return false
+    if (/^\[::(?:ffff:)?(7f[0-9a-f]{2}:|127\.)/i.test(hostname)) return false
+
+    // Unspecified
     if (hostname === '0.0.0.0') return false
-    if (hostname === '[::1]' || hostname === '[::]') return false // IPv6
-    if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
+    if (hostname === '[::1]' || hostname === '[::]') return false
+    if (/^\[::(?:ffff:)?0\.0\.0\.0\]/i.test(hostname)) return false
+
+    // Private Network 10.0.0.0/8
+    if (hostname.startsWith('10.')) return false
+    if (/^\[::(?:ffff:)?(0?a[0-9a-f]{2}:|10\.)/i.test(hostname)) return false
+
+    // Private Network 192.168.0.0/16
+    if (hostname.startsWith('192.168.')) return false
+    if (/^\[::(?:ffff:)?(c0a8:|192\.168\.)/i.test(hostname)) return false
+
+    // Link-local 169.254.0.0/16
+    if (hostname.startsWith('169.254.')) return false
+    if (/^\[::(?:ffff:)?(a9fe:|169\.254\.)/i.test(hostname)) return false
+
+    // Private Network 172.16.0.0/12
     if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
+    if (/^\[::(?:ffff:)?(ac1[0-9a-f]:|172\.(1[6-9]|2[0-9]|3[0-1])\.)/i.test(hostname)) return false
+
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
     return true
   } catch {

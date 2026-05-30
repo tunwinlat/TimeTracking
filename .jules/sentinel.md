@@ -1,3 +1,8 @@
+## 2025-05-30 - SSRF IPv4-mapped IPv6 Normalization Bypass
+**Vulnerability:** The custom SSRF `isExternalUrl` blocklist incorrectly assumed `url.hostname` handles normalized IPs for all engines. While it blocked `127.0.0.1` and `10.x.x.x`, it failed to block IPv4-mapped IPv6 representations like `[::ffff:127.0.0.1]`, `[::ffff:7f00:1]`, or `[::ffff:169.254.169.254]`. An attacker could bypass the filter and target internal infrastructure using these formats.
+**Learning:** JavaScript URL parsing normalization rules for IP addresses vary across runtimes (Node, Bun, browser) and frequently do not normalize IPv4-mapped IPv6 addresses to their IPv4 equivalents for hostname validation checks.
+**Prevention:** When building IP blocklists on top of `new URL().hostname`, always use robust regexes to explicitly capture and block IPv4-mapped IPv6 representations (e.g., `/^\[::(?:ffff:)?(7f[0-9a-f]{2}:|127\.)/i`) for all restricted subnets (loopback, private networks, link-local, unspecified).
+
 ## 2025-02-14 - SSRF Prevention in URL Validation
 **Vulnerability:** A basic Zod `z.string().url()` check was used for user-provided URLs that trigger server-side requests (Craft API integration), which is insufficient to prevent SSRF as it allows local and private network addresses.
 **Learning:** The initial fix attempt only blocked `127.0.0.1` and `localhost`, completely missing the rest of the `/8` loopback subnet, the `0.0.0.0` wildcard address, and the `[::1]` IPv6 loopback.
