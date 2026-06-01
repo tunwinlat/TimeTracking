@@ -31,6 +31,19 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://169.254.169.254")).toBe(false); // Cloud metadata
   });
 
+  test("should block IPv4-mapped IPv6 loopback and private network IP addresses", () => {
+    expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:7f00:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:10.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a00:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:172.16.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:ac10:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:192.168.1.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:c0a8:101]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:169.254.169.254]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a9fe:a9fe]")).toBe(false);
+  });
+
   test("should block internal domain suffixes", () => {
     expect(isExternalUrl("http://my-server.local")).toBe(false);
     expect(isExternalUrl("http://my-server.internal")).toBe(false);
