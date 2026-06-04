@@ -5,11 +5,14 @@ export const isExternalUrl = (urlStr: string) => {
     const url = new URL(urlStr)
     const hostname = url.hostname
     if (hostname === 'localhost') return false
-    if (hostname.startsWith('127.')) return false // covers 127.0.0.0/8
     if (hostname === '0.0.0.0') return false
     if (hostname === '[::1]' || hostname === '[::]') return false // IPv6
-    if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
-    if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
+
+    if (/^(127\.|\[::(?:ffff:)?(7f[0-9a-f]{2}:|127\.))/i.test(hostname)) return false
+    if (/^(10\.|\[::(?:ffff:)?(0?a[0-9a-f]{2}:|10\.))/i.test(hostname)) return false
+    if (/^(172\.(1[6-9]|2[0-9]|3[0-1])\.|\[::(?:ffff:)?(ac1[0-9a-f]:|172\.(1[6-9]|2[0-9]|3[0-1])\.))/i.test(hostname)) return false
+    if (/^(192\.168\.|\[::(?:ffff:)?(c0a8:|192\.168\.))/i.test(hostname)) return false
+    if (/^(169\.254\.|\[::(?:ffff:)?(a9fe:|169\.254\.))/i.test(hostname)) return false
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
     return true
   } catch {
