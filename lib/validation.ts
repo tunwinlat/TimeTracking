@@ -10,6 +10,25 @@ export const isExternalUrl = (urlStr: string) => {
     if (hostname === '[::1]' || hostname === '[::]') return false // IPv6
     if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
     if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
+
+    // IPv4-mapped IPv6 loopback (127.0.0.0/8)
+    if (/^\[::(?:ffff:)?(7f[0-9a-f]{2}:|127\.)/i.test(hostname)) return false
+
+    // IPv4-mapped IPv6 private (10.0.0.0/8)
+    if (/^\[::(?:ffff:)?(0?a[0-9a-f]{2}:|10\.)/i.test(hostname)) return false
+
+    // IPv4-mapped IPv6 private (172.16.0.0/12)
+    if (/^\[::(?:ffff:)?(ac1[0-9a-f]:|172\.(1[6-9]|2[0-9]|3[0-1])\.)/i.test(hostname)) return false
+
+    // IPv4-mapped IPv6 private (192.168.0.0/16)
+    if (/^\[::(?:ffff:)?(c0a8:|192\.168\.)/i.test(hostname)) return false
+
+    // IPv4-mapped IPv6 link-local (169.254.0.0/16)
+    if (/^\[::(?:ffff:)?(a9fe:|169\.254\.)/i.test(hostname)) return false
+
+    // IPv4-mapped IPv6 unspecified (0.0.0.0)
+    if (/^\[::(?:ffff:)?(0:0|0\.)/i.test(hostname)) return false
+
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
     return true
   } catch {

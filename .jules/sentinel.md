@@ -1,24 +1,5 @@
-## 2025-02-14 - SSRF Prevention in URL Validation
-**Vulnerability:** A basic Zod `z.string().url()` check was used for user-provided URLs that trigger server-side requests (Craft API integration), which is insufficient to prevent SSRF as it allows local and private network addresses.
-**Learning:** The initial fix attempt only blocked `127.0.0.1` and `localhost`, completely missing the rest of the `/8` loopback subnet, the `0.0.0.0` wildcard address, and the `[::1]` IPv6 loopback.
-**Prevention:** Always check the entire loopback subnet (`127.0.0.0/8`), `0.0.0.0`, and IPv6 equivalents when implementing an SSRF blocklist based on parsed hostnames. Also, always add unit tests to the project's standard test suite (`.test.ts`) instead of creating floating scratch scripts.
-## 2024-05-24 - Race Condition in Setup API
-**Vulnerability:** Concurrent POST requests to `/api/auth/setup` could bypass the `count === 0` check, allowing multiple users to be created as administrators, which breaks the initial single-admin assumption.
-**Learning:** Checking the state (like the number of users) and then modifying the state asynchronously without an explicit lock or a database transaction allows race conditions in Next.js API routes when processing multiple parallel requests.
-**Prevention:** Use `prisma.$transaction` to ensure atomic checks and creation logic (check the count and create the user within the same transaction closure) or rely on unique constraints to prevent concurrent duplicate creations during setup.
-## 2025-04-08 - TOCTOU and CPU DoS Prevention in Admin Setup
-**Vulnerability:** The admin setup endpoint (`/api/auth/setup`) had a Time-Of-Check to Time-Of-Use (TOCTOU) race condition because `prisma.user.count()` and `prisma.user.create()` were not in a transaction, allowing concurrent requests to create multiple admin users. Additionally, fixing this naively by moving the entire operation into a transaction exposed the endpoint to a CPU Denial of Service (DoS) attack if expensive operations like `bcrypt.hash()` were performed before confirming the transaction would proceed.
-**Learning:** Moving logic into a transaction can introduce new vulnerabilities if expensive operations are placed before state checks.
-**Prevention:** To prevent TOCTOU race conditions without introducing CPU DoS vulnerabilities in API routes (e.g., admin setup), perform a fast-path state check (e.g., `user.count() === 0`) before any expensive operations like `bcrypt.hash()`. Then, execute the strict check and write operations within a single `prisma.$transaction` configured with `{ isolationLevel: 'Serializable' }`. Defer expensive operations to occur *inside* the transaction, but *after* the strict checks pass.
-## 2025-05-12 - IP Spoofing Rate Limit Bypass
-**Vulnerability:** The application attempted to parse `X-Forwarded-For` and `X-Real-IP` headers to extract the client IP for rate limiting. These headers are trivially forged by attackers, allowing them to bypass IP-based rate limiting entirely and brute-force endpoints like login.
-**Learning:** Never trust client-provided headers for critical security controls like rate limiting unless the application is deployed behind a trusted proxy that guarantees it sanitizes/overwrites those headers before reaching the application.
-**Prevention:** In Next.js (or similar frameworks), strictly rely on the framework's verified `request.ip` property, which securely handles IP extraction depending on the deployment platform, and fallback to a default restrictive bucket if unavailable.
-## 2025-05-12 - Session Fixation on Password Update
-**Vulnerability:** When a user's password was changed (either by themselves or an admin), their existing sessions were not invalidated. An attacker with a stolen session token would maintain access even after the password change.
-**Learning:** Updating critical credentials does not automatically invalidate active session tokens when using a custom session store in a database.
-**Prevention:** Always explicitly delete existing sessions associated with a user when updating their authentication credentials (like passwords). Wrap both the credential update and session deletion in a `prisma.$transaction` array to ensure atomicity.
-## 2025-05-01 - Fix TOCTOU vulnerability in User Creation
-**Vulnerability:** A Time-of-Check to Time-of-Use (TOCTOU) race condition in `app/api/admin/users/route.ts` allowed duplicate accounts to be created if multiple requests arrived while the slow `bcrypt.hash()` function was executing.
-**Learning:** Checking state (e.g. `findFirst` for existing users) before an expensive asynchronous operation and writing the result afterward opens a large race window.
-**Prevention:** Use a three-step pattern: 1) Fast-path state check, 2) Expensive operations, 3) Execute a strict state check and write operations together within a single `prisma.$transaction`.
+## 2024-06-06 - IPv4-mapped IPv6 SSRF Bypass
+
+**Vulnerability:** The application's SSRF protection logic (`isExternalUrl`) was vulnerable to bypass using IPv4-mapped IPv6 address formatting (e.g., `http://[::ffff:127.0.0.1]/` or `http://[::ffff:7f00:1]/`).
+**Learning:** Node.js's (and Bun's) `URL` parser automatically parses encapsulated IPv4-mapped IPv6 addresses, normalizing them internally to their IPv6 hex representation (e.g., `[::ffff:7f00:1]`). Relying solely on string prefixes like `127.0.` or `10.` against the parsed `.hostname` fails to account for these normalized representations, allowing attackers to access private and loopback networks.
+**Prevention:** When validating external URLs for SSRF, always explicitly include regex patterns that check for IPv4-mapped IPv6 formats (both dotted-decimal and normalized hex representations) for loopback, private, link-local, and unspecified network ranges against the parsed `.hostname`.
