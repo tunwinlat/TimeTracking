@@ -22,16 +22,16 @@ interface CraftSyncResult {
   error?: string
 }
 
-// Delete a folder in Craft
-export async function deleteCraftFolder(
+// Delete multiple folders in Craft
+export async function deleteCraftFolders(
   apiUrl: string,
   apiKey: string,
-  folderId: string
+  folderIds: string[]
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const response = await craftApiRequest(apiUrl, apiKey, '/folders', {
       method: 'DELETE',
-      body: JSON.stringify({ folderIds: [folderId] }),
+      body: JSON.stringify({ folderIds }),
     })
 
     if (!response.ok) {
@@ -46,7 +46,45 @@ export async function deleteCraftFolder(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to delete folder',
+      error: error instanceof Error ? error.message : 'Failed to delete folders',
+    }
+  }
+}
+
+// Delete a folder in Craft
+export async function deleteCraftFolder(
+  apiUrl: string,
+  apiKey: string,
+  folderId: string
+): Promise<{ success: boolean; error?: string }> {
+  return deleteCraftFolders(apiUrl, apiKey, [folderId])
+}
+
+// Delete multiple documents in Craft
+export async function deleteCraftDocuments(
+  apiUrl: string,
+  apiKey: string,
+  documentIds: string[]
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const response = await craftApiRequest(apiUrl, apiKey, '/documents', {
+      method: 'DELETE',
+      body: JSON.stringify({ documentIds }),
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      return {
+        success: false,
+        error: `HTTP ${response.status}: ${errorText}`,
+      }
+    }
+
+    return { success: true }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to delete documents',
     }
   }
 }
@@ -57,27 +95,7 @@ export async function deleteCraftDocument(
   apiKey: string,
   documentId: string
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    const response = await craftApiRequest(apiUrl, apiKey, '/documents', {
-      method: 'DELETE',
-      body: JSON.stringify({ documentIds: [documentId] }),
-    })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      return {
-        success: false,
-        error: `HTTP ${response.status}: ${errorText}`,
-      }
-    }
-
-    return { success: true }
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to delete document',
-    }
-  }
+  return deleteCraftDocuments(apiUrl, apiKey, [documentId])
 }
 
 interface CraftFolder {
