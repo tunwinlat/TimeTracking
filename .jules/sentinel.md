@@ -22,3 +22,8 @@
 **Vulnerability:** A Time-of-Check to Time-of-Use (TOCTOU) race condition in `app/api/admin/users/route.ts` allowed duplicate accounts to be created if multiple requests arrived while the slow `bcrypt.hash()` function was executing.
 **Learning:** Checking state (e.g. `findFirst` for existing users) before an expensive asynchronous operation and writing the result afterward opens a large race window.
 **Prevention:** Use a three-step pattern: 1) Fast-path state check, 2) Expensive operations, 3) Execute a strict state check and write operations together within a single `prisma.$transaction`.
+
+## 2024-06-08 - Incomplete SSRF Protections for IPv6 Mappings
+**Vulnerability:** The `isExternalUrl` SSRF protection correctly blocked IPv4 loopback (127.x.x.x) and private ranges but failed to block IPv4-mapped IPv6 loopbacks (e.g., `[::ffff:127.0.0.1]`).
+**Learning:** JS engines like Node/Bun normalize IPv4-mapped IPv6 addresses differently; some output hex (e.g. `[::ffff:7f00:1]`) in `url.hostname` while others might maintain dotted-decimal formats.
+**Prevention:** Always explicitly block both hex and dotted-decimal representations for all protected IPv4 networks when validating the parsed `url.hostname` for SSRF defenses. Never rely solely on naive `startsWith` checks for IPv4 ranges.
