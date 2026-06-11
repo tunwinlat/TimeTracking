@@ -65,7 +65,6 @@ export function TaskTabs({ tasks, currentTaskId, onSwitchTask, onNewTask, onRetr
                     'truncate',
                     isLongTitle ? 'max-w-[120px]' : 'max-w-[180px]'
                   )}
-                  title={task.title}
                 >
                   {displayTitle}
                 </span>
@@ -79,7 +78,6 @@ export function TaskTabs({ tasks, currentTaskId, onSwitchTask, onNewTask, onRetr
                         onRetrySync(task.id)
                       }}
                       className="flex items-center text-amber-500 hover:text-amber-600 focus-visible:ring-2 focus-visible:ring-amber-500 rounded outline-none"
-                      title={task.craftSyncError || 'Sync failed - click to retry'}
                       aria-label="Retry Craft sync"
                     >
                       <AlertCircle className="w-3 h-3" />
