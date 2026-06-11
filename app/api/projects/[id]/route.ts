@@ -75,13 +75,16 @@ export async function DELETE(
     const { id } = await params
 
     // Fetch project and active tasks concurrently
-    const [project, activeTasks] = await Promise.all([
+    const [project, activeTasks, userWithConfig] = await Promise.all([
       prisma.project.findFirst({
         where: { id, userId: user.id },
       }),
       prisma.task.findMany({
         where: { projectId: id, userId: user.id, status: 'ACTIVE' },
-        include: { user: { include: { craftConfig: true } } },
+      }),
+      prisma.user.findUnique({
+        where: { id: user.id },
+        include: { craftConfig: true },
       })
     ])
 
@@ -91,7 +94,7 @@ export async function DELETE(
 
     const now = new Date()
 
-    const craftConfig = activeTasks[0]?.user.craftConfig
+    const craftConfig = userWithConfig?.craftConfig
 
     // Combine operations into a single loop to avoid multiple array allocations and passes
     const { updateOperations, tasksToSync } = activeTasks.reduce(

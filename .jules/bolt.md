@@ -13,3 +13,7 @@
 ## 2026-05-04 - Cache Intl.DateTimeFormat for High-Frequency String Generations
 **Learning:** Instantiating `Intl.DateTimeFormat` within frequently called utility functions (`formatDate`, `formatTime`, `formatDateISO`) causes significant CPU overhead due to V8's slow initialization of ICU formatting objects. Additionally, generating `YYYY-MM-DD` strings via `formatToParts()` is extremely slow compared to native locale outputs.
 **Action:** Always cache `Intl.DateTimeFormat` instances (e.g. using a `Map` keyed by timezone/options) outside the execution path of frequently-called functions. When needing specific output structures like `YYYY-MM-DD`, leverage built-in locales like `en-CA` natively with `.format()` rather than manually parsing `en-US` parts.
+
+## 2024-05-18 - Optimize redundant nested include in Prisma findMany queries
+**Learning:** Fetching an array of records via `findMany` using a nested `include` for their parent/shared configuration (e.g., `include: { user: { include: { craftConfig: true } } }`) causes redundant database processing, memory allocation, and data transfer, as Prisma hydrates the same parent/config data for every child record in the result set.
+**Action:** When needing shared parent or configuration data alongside multiple child records, remove the nested `include` from `findMany`. Instead, run a separate `findUnique` query for the parent/config concurrently with the `findMany` query using `Promise.all()`.

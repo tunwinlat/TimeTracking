@@ -78,20 +78,19 @@ export async function POST(request: NextRequest) {
 
     const now = new Date()
 
-    // Get all active tasks for the user
-    const activeTasks = await prisma.task.findMany({
-      where: {
-        userId: user.id,
-        status: 'ACTIVE',
-      },
-      include: {
-        user: {
-          include: {
-            craftConfig: true,
-          },
+    // Get all active tasks for the user and user config concurrently
+    const [userWithConfig, activeTasks] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: user.id },
+        include: { craftConfig: true },
+      }),
+      prisma.task.findMany({
+        where: {
+          userId: user.id,
+          status: 'ACTIVE',
         },
-      },
-    })
+      }),
+    ])
 
     if (activeTasks.length === 0) {
       return NextResponse.json(
@@ -109,7 +108,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Complete all tasks immediately (no Craft sync yet)
-    const craftConfig = activeTasks[0]?.user.craftConfig
+    const craftConfig = userWithConfig?.craftConfig
 
     // Combine operations into a single loop to avoid multiple array allocations and passes
     const { updateOperations, tasksToSync } = activeTasks.reduce(
