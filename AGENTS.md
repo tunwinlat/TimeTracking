@@ -222,14 +222,14 @@ This codebase has undergone security hardening. Be extremely careful when modify
 |-------|---------|
 | **Passwords** | bcrypt (12 rounds); strong complexity rules |
 | **Encryption at rest** | AES-256-GCM for Craft API keys (requires `ENCRYPTION_KEY` env var) |
-| **Rate limiting** | Per-username login (5/15 min), per-IP login (20/15 min), general API (100/min), strict endpoints (10/min) |
+| **Rate limiting** | Per-username login (5/15 min), per-IP login (20/15 min), general API (100/min), strict endpoints (10/min). When behind Cloudflare, extract real client IP from `CF-Connecting-IP` header. |
 | **Timing attack mitigation** | Dummy bcrypt hash compared for non-existent users; random 50-100ms delay on failed logins |
 | **Session security** | Regeneration on login, DB expiry checks, httpOnly/secure/sameSite=lax cookies |
 | **Input validation** | Zod schemas on every route; max lengths enforced |
 | **SSRF prevention** | `isExternalUrl` rejects localhost, 127.x, 10.x, 192.168.x, 172.16-31.x, `.local`, `.internal` |
 | **Injection protection** | Prisma ORM (parameterized queries) used throughout |
 | **Error handling** | Generic error messages to client; detailed errors logged server-side |
-| **Security headers** | X-Frame-Options, X-Content-Type-Options, HSTS, CSP, Permissions-Policy (see `next.config.ts`) |
+| **Security headers** | X-Frame-Options, X-Content-Type-Options, HSTS, CSP, Permissions-Policy (see `next.config.ts`). If behind Cloudflare bot management, CSP must allow inline script elements (`script-src 'self' 'unsafe-inline'`) while keeping inline event handlers blocked (`script-src-attr 'none'`). |
 
 **Important:** The `next-auth` package is present in `package.json` but is **not used**. Do not introduce NextAuth.js patterns.
 
@@ -290,6 +290,10 @@ The `.jules/` directory contains accumulated project-specific learnings. Key one
 5. **Utility interactions** (2024-05-18): When creating text-heavy views (notes, reports), consider adding quick-copy or export actions.
 
 6. **SSRF prevention** (2025-02-14): When validating URLs that trigger server-side requests, block the entire loopback subnet (`127.0.0.0/8`), `0.0.0.0`, and IPv6 loopback (`[::1]`). Add unit tests to the standard `.test.ts` suite, not scratch scripts.
+
+7. **Cloudflare proxy and rate limiting** (2026-06-14): When the app is deployed behind Cloudflare, `request.ip` resolves to a Cloudflare edge IP or `undefined`, causing all visitors to share a single rate-limit bucket. Always extract the real client IP from the `CF-Connecting-IP` header when available, falling back to `request.ip`. Apply this consistently in `middleware.ts` and all authentication routes.
+
+8. **CSP and Cloudflare bot challenge compatibility** (2026-06-14): A strict CSP with `script-src 'self'` blocks Cloudflare's inline JavaScript challenge bootstrap, leaving visitors stuck on a loading screen. Use `script-src 'self' 'unsafe-inline'` to allow the required inline script element, and add `script-src-attr 'none'` to keep inline event handlers (`onclick`, `onerror`, etc.) blocked. This preserves most XSS protection while allowing Cloudflare bot management to function.
 
 ---
 
