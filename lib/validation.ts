@@ -8,6 +8,7 @@ export const isExternalUrl = (urlStr: string) => {
     if (hostname.startsWith('127.')) return false // covers 127.0.0.0/8
     if (hostname === '0.0.0.0') return false
     if (hostname === '[::1]' || hostname === '[::]') return false // IPv6
+    if (hostname.includes('::ffff:7f') || hostname.includes('::ffff:127.')) return false // IPv4-mapped IPv6 loopback
     if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
     if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
