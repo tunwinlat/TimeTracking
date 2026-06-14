@@ -21,10 +21,14 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://0.0.0.0")).toBe(false);
     expect(isExternalUrl("http://[::1]")).toBe(false);
     expect(isExternalUrl("http://[::]")).toBe(false);
-    expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false); // IPv4-mapped IPv6 loopback
+    // IPv4-mapped IPv6 loopbacks
+    expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:7f00:1]")).toBe(false);
     expect(isExternalUrl("http://[::127.0.0.1]")).toBe(false); // IPv4-compatible IPv6 loopback
-    expect(isExternalUrl("http://[0:0:0:0:0:ffff:127.0.0.1]")).toBe(false); // IPv4-mapped IPv6 loopback alternative format
-    expect(isExternalUrl("http://[0:0:0:0:0:ffff:7f00:1]")).toBe(false); // normalized IPv4-mapped IPv6 loopback
+    expect(isExternalUrl("http://[0:0:0:0:0:ffff:127.0.0.1]")).toBe(false); // expanded IPv4-mapped IPv6 loopback
+    expect(isExternalUrl("http://[0:0:0:0:0:ffff:7f00:1]")).toBe(false); // normalized expanded IPv4-mapped IPv6 loopback
+    expect(isExternalUrl("http://[::ffff:0.0.0.0]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:0:0]")).toBe(false);
   });
 
   test("should block private network IP addresses", () => {
@@ -33,13 +37,16 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://172.16.0.1")).toBe(false);
     expect(isExternalUrl("http://172.31.255.255")).toBe(false);
     expect(isExternalUrl("http://169.254.169.254")).toBe(false); // Cloud metadata
-    expect(isExternalUrl("http://[::ffff:169.254.169.254]")).toBe(false);
-    expect(isExternalUrl("http://[::ffff:a9fe:a9fe]")).toBe(false);
+    // IPv4-mapped IPv6 private networks
     expect(isExternalUrl("http://[::ffff:10.0.0.1]")).toBe(false);
-    expect(isExternalUrl("http://[::ffff:192.168.1.1]")).toBe(false);
-    expect(isExternalUrl("http://[::ffff:c0a8:101]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a00:1]")).toBe(false); // 10.0.0.1 in hex
+    expect(isExternalUrl("http://[::ffff:0a00:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:192.168.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:c0a8:1]")).toBe(false); // 192.168.0.1 in hex
+    expect(isExternalUrl("http://[::ffff:169.254.169.254]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:a9fe:a9fe]")).toBe(false); // 169.254.169.254 in hex
     expect(isExternalUrl("http://[::ffff:172.16.0.1]")).toBe(false);
-    expect(isExternalUrl("http://[::ffff:ac10:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:ac10:1]")).toBe(false); // 172.16.0.1 in hex
   });
 
   test("should block internal domain suffixes", () => {
@@ -51,6 +58,8 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("https://api.craft.do")).toBe(true);
     expect(isExternalUrl("https://google.com")).toBe(true);
     expect(isExternalUrl("http://93.184.216.34")).toBe(true); // Example.com IP
+    expect(isExternalUrl("http://[::ffff:172.32.0.1]")).toBe(true); // External IP just outside the 172.16-31 range
+    expect(isExternalUrl("http://[::ffff:ac20:1]")).toBe(true); // Same, but in hex
   });
 });
 
