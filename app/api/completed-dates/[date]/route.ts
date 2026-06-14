@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
-import { deleteCraftDocument, deleteCraftFolder } from '@/lib/craft'
+import { deleteCraftDocuments, deleteCraftFolders } from '@/lib/craft'
 import { decrypt } from '@/lib/encryption'
 import { dateStringSchema } from '@/lib/validation'
 
@@ -92,38 +92,31 @@ export async function DELETE(
         { folderIds: new Set<string>(), docsToDelete: [] as typeof tasks }
       )
 
-      // Delete all documents concurrently
+      // Batch delete documents in a single API round-trip to reduce network latency
       if (docsToDelete.length > 0) {
-        await Promise.allSettled(
-          docsToDelete.map(async (task) => {
-            try {
-              await deleteCraftDocument(
-                craftConfig.apiUrl!,
-                decryptedApiKey,
-                task.craftDocId!
-              )
-            } catch (craftError) {
-              console.error('Failed to delete Craft document:', craftError)
-            }
-          })
-        )
+        try {
+          const documentIds = docsToDelete.map(task => task.craftDocId!)
+          await deleteCraftDocuments(
+            craftConfig.apiUrl!,
+            decryptedApiKey,
+            documentIds
+          )
+        } catch (craftError) {
+          console.error('Failed to delete Craft documents:', craftError)
+        }
       }
 
-      // Delete all folders concurrently
+      // Batch delete folders in a single API round-trip to reduce network latency
       if (folderIds.size > 0) {
-        await Promise.allSettled(
-          Array.from(folderIds).map(async (folderId) => {
-            try {
-              await deleteCraftFolder(
-                craftConfig.apiUrl!,
-                decryptedApiKey,
-                folderId
-              )
-            } catch (craftError) {
-              console.error('Failed to delete Craft folder:', craftError)
-            }
-          })
-        )
+        try {
+          await deleteCraftFolders(
+            craftConfig.apiUrl!,
+            decryptedApiKey,
+            Array.from(folderIds)
+          )
+        } catch (craftError) {
+          console.error('Failed to delete Craft folders:', craftError)
+        }
       }
     }
 
@@ -166,7 +159,6 @@ function getDayBounds(dateStr: string, timeZone?: string): { startOfDay: Date; e
   }
 
   // Parse the date string (YYYY-MM-DD)
-  const [year, month, day] = dateStr.split('-').map(Number)
   
   // Create a date object for midnight in the target timezone
   // We use a string format that will be interpreted correctly
