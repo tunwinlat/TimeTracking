@@ -4,11 +4,19 @@ export const isExternalUrl = (urlStr: string) => {
   try {
     const url = new URL(urlStr)
     const hostname = url.hostname
+
     if (hostname === 'localhost') return false
     if (hostname.startsWith('127.')) return false // covers 127.0.0.0/8
-    if (hostname.includes('::ffff:7f') || hostname.includes('::ffff:127.') || hostname.includes('::7f') || hostname.includes('::127.')) return false // IPv4-mapped IPv6 loopback
     if (hostname === '0.0.0.0') return false
     if (hostname === '[::1]' || hostname === '[::]') return false // IPv6
+
+    // Node URL normalizes mapped addresses to hex formats like [::ffff:7f00:1]
+    if (hostname.match(/^\[::(?:ffff:)?7f/i)) return false // 127.x.x.x
+    if (hostname.match(/^\[::(?:ffff:)?a[0-9a-f]{2}:/i)) return false // 10.x.x.x
+    if (hostname.match(/^\[::(?:ffff:)?c0a8:/i)) return false // 192.168.x.x
+    if (hostname.match(/^\[::(?:ffff:)?a9fe:/i)) return false // 169.254.x.x
+    if (hostname.match(/^\[::(?:ffff:)?ac1[0-9a-f]:/i)) return false // 172.16-31.x.x
+
     if (hostname.startsWith('10.') || hostname.startsWith('192.168.') || hostname.startsWith('169.254.')) return false
     if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)) return false
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
