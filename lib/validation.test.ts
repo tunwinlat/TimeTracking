@@ -21,6 +21,8 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://0.0.0.0")).toBe(false);
     expect(isExternalUrl("http://[::1]")).toBe(false);
     expect(isExternalUrl("http://[::]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false); // IPv4-mapped IPv6 loopback
+    expect(isExternalUrl("http://[0:0:0:0:0:ffff:127.0.0.1]")).toBe(false); // IPv4-mapped IPv6 loopback alternative format
   });
 
   test("should block private network IP addresses", () => {
