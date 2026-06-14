@@ -7,7 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { ExternalLink, Trash2, Type, Save, Clock, FileText, Copy, CheckCheck } from 'lucide-react'
+import { ExternalLink, Trash2, Type, Save, Clock, FileText, Copy, CheckCheck, User } from 'lucide-react'
 import { formatDuration, formatTime } from '@/lib/time-utils'
 import { toast } from 'sonner'
 
@@ -20,9 +20,10 @@ export interface Task {
   totalDuration: number
   craftDocUrl?: string
   craftFolderId?: string
+  user?: { id: string; username: string }
 }
 
-export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate: () => void; onDelete: () => void }) {
+export function TaskDetail({ task, onUpdate, onDelete, readOnly = false }: { task: Task; onUpdate: () => void; onDelete: () => void; readOnly?: boolean }) {
   const [isEditing, setIsEditing] = useState(false)
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
@@ -120,22 +121,26 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
               Craft
             </Button>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsEditing(!isEditing)}
-            disabled={isSaving}
-          >
-            {isEditing ? 'Cancel' : 'Edit'}
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={onDelete}
-            aria-label="Delete Task"
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          {!readOnly && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditing(!isEditing)}
+                disabled={isSaving}
+              >
+                {isEditing ? 'Cancel' : 'Edit'}
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={onDelete}
+                aria-label="Delete Task"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -205,6 +210,12 @@ export function TaskDetail({ task, onUpdate, onDelete }: { task: Task; onUpdate:
         </div>
       ) : (
         <div className="space-y-2 text-sm">
+          {task.user && (
+            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+              <User className="w-3.5 h-3.5" />
+              <span className="font-medium">{task.user.username}</span>
+            </div>
+          )}
           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
             <Clock className="w-4 h-4" />
             <span>

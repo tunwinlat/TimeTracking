@@ -49,6 +49,22 @@ export async function PATCH(
 
     const { username, email, isAdmin, isActive, password } = result.data
 
+    // Prevent self-lockout
+    if (userId === auth.user.id) {
+      if (isAdmin === false) {
+        return NextResponse.json(
+          { error: 'Cannot remove admin role from your own account' },
+          { status: 400 }
+        )
+      }
+      if (isActive === false) {
+        return NextResponse.json(
+          { error: 'Cannot deactivate your own account' },
+          { status: 400 }
+        )
+      }
+    }
+
     const updateData: any = {}
     if (username !== undefined) updateData.username = username
     if (email !== undefined) updateData.email = email

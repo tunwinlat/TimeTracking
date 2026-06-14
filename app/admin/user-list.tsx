@@ -1,16 +1,17 @@
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
-import { Trash2 } from 'lucide-react'
+import { Trash2, Shield } from 'lucide-react'
 import { User } from './types'
 
 interface UserListProps {
   users: User[]
-  currentUser: any
+  currentUser: { id: string } | null | undefined
   onToggleActive: (userId: string, isActive: boolean) => void
+  onToggleAdmin: (userId: string, isAdmin: boolean) => void
   onDelete: (userId: string) => void
 }
 
-export function UserList({ users, currentUser, onToggleActive, onDelete }: UserListProps) {
+export function UserList({ users, currentUser, onToggleActive, onToggleAdmin, onDelete }: UserListProps) {
   return (
     <div className="space-y-4">
       {users.map((u) => (
@@ -43,13 +44,25 @@ export function UserList({ users, currentUser, onToggleActive, onDelete }: UserL
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-slate-400" aria-hidden="true" />
+              <Switch
+                checked={u.isAdmin}
+                onCheckedChange={(checked) =>
+                  onToggleAdmin(u.id, checked)
+                }
+                disabled={u.id === currentUser?.id}
+                aria-label={`${u.isAdmin ? 'Remove admin role from' : 'Make admin'} ${u.username}`}
+              />
+            </div>
             <Switch
               checked={u.isActive}
               onCheckedChange={(checked) =>
                 onToggleActive(u.id, checked)
               }
               disabled={u.id === currentUser?.id}
+              aria-label={`${u.isActive ? 'Deactivate' : 'Activate'} ${u.username}`}
             />
             <Button
               variant="outline"

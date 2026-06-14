@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
-import { History, Settings, Users, LogOut, Clock } from 'lucide-react'
+import { History, Settings, Users, LogOut, Clock, Activity } from 'lucide-react'
 
 export function AppHeader() {
   const { user, logout } = useAuth()
@@ -52,15 +52,35 @@ export function AppHeader() {
           <History className="w-4 h-4" />
         </Button>
         {user?.isAdmin && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.push('/admin')}
-            className="hidden sm:flex"
-          >
-            <Users className="w-4 h-4 mr-2" />
-            Admin
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push('/activity')}
+              className="hidden sm:flex"
+            >
+              <Activity className="w-4 h-4 mr-2" />
+              Activity
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push('/activity')}
+              className="sm:hidden"
+              aria-label="Activity"
+            >
+              <Activity className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push('/admin')}
+              className="hidden sm:flex"
+            >
+              <Users className="w-4 h-4 mr-2" />
+              Admin
+            </Button>
+          </>
         )}
         <ThemeToggle />
         <Button

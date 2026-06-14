@@ -89,6 +89,23 @@ export default function AdminPage() {
     }
   }
 
+  const handleToggleAdmin = async (userId: string, isAdmin: boolean) => {
+    try {
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isAdmin }),
+      })
+
+      if (!response.ok) throw new Error('Failed to update user')
+
+      toast.success(`User ${isAdmin ? 'promoted to admin' : 'removed from admin role'}`)
+      fetchUsers()
+    } catch (error) {
+      toast.error('Failed to update user')
+    }
+  }
+
   const handleDeleteUser = async (userId: string) => {
     if (!confirm('Are you sure you want to delete this user?')) return
 
@@ -172,6 +189,7 @@ export default function AdminPage() {
               users={users}
               currentUser={user}
               onToggleActive={handleToggleActive}
+              onToggleAdmin={handleToggleAdmin}
               onDelete={handleDeleteUser}
             />
           </CardContent>

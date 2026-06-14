@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { validateSession } from '@/lib/auth'
 
@@ -24,14 +25,33 @@ export async function GET(request: NextRequest) {
     // Get timezone from query parameter (e.g., ?tz=America/Los_Angeles)
     const { searchParams } = new URL(request.url)
     const timeZone = searchParams.get('tz') || undefined
+    const allUsers = user.isAdmin && searchParams.get('all') === 'true'
+    const userIdFilter = allUsers ? searchParams.get('userId') || undefined : undefined
 
-    // Get all completed tasks
+    // Build query filters
+    const where: Prisma.TaskWhereInput = {
+      status: 'COMPLETED',
+    }
+
+    if (!allUsers) {
+      where.userId = user.id
+    } else if (userIdFilter) {
+      where.userId = userIdFilter
+    }
+
+    // Build include dynamically
+    const include: Prisma.TaskInclude = {
+      project: { select: { id: true, name: true, color: true } },
+    }
+
+    if (allUsers) {
+      include.user = { select: { id: true, username: true } }
+    }
+
+    // Get completed tasks
     const tasks = await prisma.task.findMany({
-      where: {
-        userId: user.id,
-        status: 'COMPLETED',
-      },
-      include: { project: { select: { id: true, name: true, color: true } } },
+      where,
+      include,
       orderBy: {
         endedAt: 'desc',
       },

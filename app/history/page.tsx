@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useAuth } from '@/components/auth-provider'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -25,22 +26,29 @@ import { ArrowLeft, Calendar, Trash2, FolderOpen, ChevronDown, ChevronUp, Filter
 import { toast } from 'sonner'
 import { TaskDetail, Task } from '@/components/task-detail'
 
+interface HistoryTask extends Task {
+  user?: { id: string; username: string }
+}
+
 interface DayGroup {
   date: string
   completedAt: string
-  tasks: Task[]
+  tasks: HistoryTask[]
 }
 
 export default function HistoryPage() {
+  const { user } = useAuth()
   const [days, setDays] = useState<DayGroup[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [expandedDay, setExpandedDay] = useState<string | null>(null)
   const [showFilters, setShowFilters] = useState(false)
-  
+  const [users, setUsers] = useState<{ id: string; username: string }[]>([])
+
   // Filter states
   const [yearFilter, setYearFilter] = useState('')
   const [monthFilter, setMonthFilter] = useState('')
   const [dateFilter, setDateFilter] = useState('')
+  const [scope, setScope] = useState('me') // 'me' | 'all' | userId (admin only)
   
   // Delete dialog states
   const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null)
@@ -48,12 +56,21 @@ export default function HistoryPage() {
   const [isDeleting, setIsDeleting] = useState(false)
   
   const router = useRouter()
+  const isAdmin = user?.isAdmin ?? false
 
   const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [])
 
   const fetchDays = useCallback(async () => {
     try {
-      const response = await fetch(`/api/completed-tasks?tz=${encodeURIComponent(timeZone)}`)
+      const params = new URLSearchParams({ tz: timeZone })
+      if (isAdmin && scope !== 'me') {
+        params.set('all', 'true')
+        if (scope !== 'all') {
+          params.set('userId', scope)
+        }
+      }
+
+      const response = await fetch(`/api/completed-tasks?${params.toString()}`)
       if (!response.ok) throw new Error('Failed to fetch completed tasks')
       const data = await response.json()
       // Sort by date descending (newest first)
@@ -70,11 +87,24 @@ export default function HistoryPage() {
     } finally {
       setIsLoading(false)
     }
-  }, [timeZone])
+  }, [timeZone, scope, isAdmin])
+
+  const fetchUsers = useCallback(async () => {
+    if (!isAdmin) return
+    try {
+      const response = await fetch('/api/admin/users')
+      if (!response.ok) throw new Error('Failed to fetch users')
+      const data = await response.json()
+      setUsers(data.users ?? [])
+    } catch {
+      // silently fail — history still works without the user list
+    }
+  }, [isAdmin])
 
   useEffect(() => {
     fetchDays()
-  }, [fetchDays])
+    fetchUsers()
+  }, [fetchDays, fetchUsers])
 
 
   // Parse YYYY-MM-DD string to local date parts
@@ -183,6 +213,7 @@ export default function HistoryPage() {
     setYearFilter('')
     setMonthFilter('')
     setDateFilter('')
+    setScope('me')
   }
 
   if (isLoading) {
@@ -259,6 +290,23 @@ export default function HistoryPage() {
                 onChange={(e) => setDateFilter(e.target.value)}
               />
             </div>
+            {isAdmin && (
+              <div className="w-40">
+                <Label className="text-xs">User</Label>
+                <Select value={scope} onValueChange={setScope}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Me" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="me">Me</SelectItem>
+                    <SelectItem value="all">All Users</SelectItem>
+                    {users.map((u) => (
+                      <SelectItem key={u.id} value={u.id}>{u.username}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Button variant="outline" size="sm" onClick={clearFilters}>
               Clear
             </Button>
@@ -323,23 +371,26 @@ export default function HistoryPage() {
                           Open Craft Folder
                         </Button>
                       )}
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => setDeleteDate(day.date)}
-                      >
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Delete Date
-                      </Button>
+                      {scope === 'me' && (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => setDeleteDate(day.date)}
+                        >
+                          <Trash2 className="w-4 h-4 mr-1" />
+                          Delete Date
+                        </Button>
+                      )}
                     </div>
-                    
+
                     <div className="space-y-4">
                       {day.tasks.map((task) => (
-                        <TaskDetail 
-                          key={task.id} 
-                          task={task} 
+                        <TaskDetail
+                          key={task.id}
+                          task={task}
                           onUpdate={fetchDays}
                           onDelete={() => setDeleteTaskId(task.id)}
+                          readOnly={task.user ? task.user.id !== user?.id : false}
                         />
                       ))}
                     </div>
