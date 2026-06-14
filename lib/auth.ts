@@ -44,6 +44,8 @@ export async function validateSession(token: string) {
     return null
   }
 
+  if (!session.user.isActive) return null
+
   return session.user
 }
 

@@ -18,7 +18,7 @@ mock.module('./db', () => ({
   },
 }))
 
-import { hashPassword, verifyPassword, generateToken, regenerateSession } from './auth'
+import { hashPassword, verifyPassword, generateToken, regenerateSession, validateSession } from './auth'
 import { prisma } from './db'
 
 describe('Auth Utilities', () => {
@@ -56,6 +56,71 @@ describe('Auth Utilities', () => {
       const token1 = generateToken()
       const token2 = generateToken()
       expect(token1).not.toBe(token2)
+    })
+  })
+
+  describe('validateSession', () => {
+    beforeEach(() => {
+      mock.restore()
+    })
+
+    it('should return null if session does not exist', async () => {
+      prisma.session.findUnique = mock(() => Promise.resolve(null))
+      const user = await validateSession('invalid-token')
+      expect(user).toBeNull()
+    })
+
+    it('should return null and delete session if it is expired', async () => {
+      const expiredDate = new Date()
+      expiredDate.setDate(expiredDate.getDate() - 1)
+
+      const mockSession = {
+        id: 'session-123',
+        expiresAt: expiredDate,
+        user: { id: 'user-123', isActive: true }
+      }
+
+      prisma.session.findUnique = mock(() => Promise.resolve(mockSession))
+      prisma.session.delete = mock(() => Promise.resolve())
+
+      const user = await validateSession('expired-token')
+
+      expect(user).toBeNull()
+      expect(prisma.session.delete).toHaveBeenCalledWith({ where: { id: 'session-123' } })
+    })
+
+    it('should return null if the user is deactivated', async () => {
+      const futureDate = new Date()
+      futureDate.setDate(futureDate.getDate() + 1)
+
+      const mockSession = {
+        id: 'session-123',
+        expiresAt: futureDate,
+        user: { id: 'user-123', isActive: false }
+      }
+
+      prisma.session.findUnique = mock(() => Promise.resolve(mockSession))
+
+      const user = await validateSession('valid-token')
+
+      expect(user).toBeNull()
+    })
+
+    it('should return the user if the session is valid and user is active', async () => {
+      const futureDate = new Date()
+      futureDate.setDate(futureDate.getDate() + 1)
+
+      const mockSession = {
+        id: 'session-123',
+        expiresAt: futureDate,
+        user: { id: 'user-123', isActive: true }
+      }
+
+      prisma.session.findUnique = mock(() => Promise.resolve(mockSession))
+
+      const user = await validateSession('valid-token')
+
+      expect(user).toEqual(mockSession.user)
     })
   })
 
