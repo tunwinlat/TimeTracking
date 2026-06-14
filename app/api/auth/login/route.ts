@@ -10,9 +10,10 @@ const DUMMY_HASH = '$2a$12$abcdefghijklmnopqrstuuxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 export async function POST(request: NextRequest) {
   try {
-    // Get client IP for rate limiting
-    // Rely ONLY on Next.js verified request.ip to prevent IP spoofing attacks
-    const ip = request.ip || 'unknown'
+    // Get client IP for rate limiting.
+    // Prefer Cloudflare's verified header when behind Cloudflare, otherwise fall
+    // back to Next.js verified request.ip to prevent IP spoofing attacks.
+    const ip = request.headers.get('cf-connecting-ip') || request.ip || 'unknown'
 
     // Check IP-based rate limit first
     try {

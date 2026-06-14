@@ -16,8 +16,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // Get client IP - rely ONLY on Next.js verified request.ip to prevent spoofing
-  const ip = request.ip || 'unknown'
+  // Get client IP. Prefer Cloudflare's verified header when behind Cloudflare,
+  // otherwise fall back to Next.js verified request.ip to prevent spoofing.
+  const ip = request.headers.get('cf-connecting-ip') || request.ip || 'unknown'
 
   const path = request.nextUrl.pathname
 
