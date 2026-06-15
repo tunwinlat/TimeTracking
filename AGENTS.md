@@ -22,8 +22,8 @@ The application is a monolithic Next.js app using the App Router, with colocated
 | Styling | Tailwind CSS 4 |
 | UI Components | shadcn/ui (New York style) |
 | Icons | Lucide React |
-| Database | SQLite |
-| ORM | Prisma 6 |
+| Database | SQLite (local) or LibSQL / Turso (cloud) |
+| ORM | Prisma 6 with driver adapters |
 | Auth | Custom session-based (bcryptjs, crypto) |
 | Validation | Zod |
 | Rate Limiting | rate-limiter-flexible |
@@ -80,6 +80,9 @@ The application is a monolithic Next.js app using the App Router, with colocated
 │   └── client/             # Prisma client output
 ├── scripts/
 │   ├── docker-entrypoint.sh
+│   ├── migrate-libsql.ts      # LibSQL/Turso migration runner source
+│   ├── migrate-libsql.js      # compiled LibSQL migration runner (shipped in Docker image)
+│   ├── compile-migrate.js     # build helper that compiles migrate-libsql.ts
 │   └── generate-favicon.js
 ├── middleware.ts           # API rate limiting middleware
 ├── next.config.ts          # Next.js config (standalone, security headers)
@@ -123,9 +126,38 @@ npx prisma generate        # regenerate Prisma client
 
 ---
 
+## Database Support
+
+The application supports two database backends, selected at runtime via environment variables:
+
+1. **Local SQLite** — default when `TURSO_DATABASE_URL` is not set. Uses `DATABASE_URL` (default `file:./dev.db`).
+2. **LibSQL / Turso** — used when both `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set. The `lib/db.ts` singleton creates a LibSQL client wrapped with `@prisma/adapter-libsql` and returns a PrismaClient configured to use that adapter.
+
+**No automatic fallback.** If `TURSO_DATABASE_URL` is set but `TURSO_AUTH_TOKEN` is missing or the connection fails, the application exits with a clear error message. To switch back to local SQLite, unset both `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+
+### Database migrations
+
+- **SQLite**: `prisma migrate deploy` runs automatically in `scripts/docker-entrypoint.sh`.
+- **LibSQL / Turso**: A custom migration runner (`scripts/migrate-libsql.js`) runs automatically. It reads `prisma/migrations/<timestamp>_<name>/migration.sql` files, tracks applied migrations in the `_prisma_migrations` table, and applies only pending migrations. Migration files are committed to version control and shipped in the Docker image, so users never run manual SQL.
+
+### Converting a local SQLite database for Turso upload
+
+Turso requires databases in WAL mode. To convert:
+
+```bash
+sqlite3 ./data/dev.db "PRAGMA journal_mode=WAL;"
+sqlite3 ./data/dev.db "PRAGMA wal_checkpoint(TRUNCATE);"
+```
+
+Then upload with the Turso CLI:
+
+```bash
+turso db create my-timetracker-db --from-file ./data/dev.db
+```
+
 ## Database Schema
 
-SQLite database with the following models:
+SQLite/LibSQL-compatible schema with the following models:
 
 - **User** — `email`, `username`, `passwordHash`, `isAdmin`, `isActive`
 - **Session** — `token` (unique), `expiresAt` (7 days from creation)
@@ -240,6 +272,8 @@ This codebase has undergone security hardening. Be extremely careful when modify
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `DATABASE_URL` | SQLite database path | No (default: `file:./dev.db`) |
+| `TURSO_DATABASE_URL` | LibSQL / Turso database URL | No |
+| `TURSO_AUTH_TOKEN` | LibSQL / Turso authentication token | Required when `TURSO_DATABASE_URL` is set |
 | `NEXTAUTH_SECRET` | Secret for session signing | Yes |
 | `NEXTAUTH_URL` | Application base URL | No (default: `http://localhost:3000`) |
 | `ENCRYPTION_KEY` | 32-byte hex key for AES-256-GCM | Yes (if using Craft.do integration) |
@@ -255,7 +289,7 @@ Multi-stage Dockerfile using `node:20-alpine`:
 - Runner stage uses standalone Next.js output.
 - Runs as non-root `nextjs` user (UID 1001).
 - Health check hits `/api/health` every 30s.
-- Entrypoint script (`scripts/docker-entrypoint.sh`) runs `prisma migrate deploy` before starting.
+- Entrypoint script (`scripts/docker-entrypoint.sh`) detects the configured database backend and runs the correct migration path (`prisma migrate deploy` for SQLite, `scripts/migrate-libsql.js` for LibSQL/Turso) before starting.
 
 **Docker Compose:**
 ```bash
@@ -332,8 +366,11 @@ Components are installed to `components/ui/`.
 ### Adding a database migration
 
 1. Update `prisma/schema.prisma`.
-2. Run `npx prisma migrate dev --name <migration-name>`.
-3. Update any affected TypeScript types (Prisma generates these automatically).
+2. Run `npx prisma migrate dev --name <migration-name>` against a local SQLite dev database. This creates a new `prisma/migrations/<timestamp>_<name>/migration.sql` file.
+3. Commit the new migration file. The LibSQL runner and Prisma will apply it automatically on the next deployment.
+4. Regenerate the Prisma client with `npx prisma generate` if needed.
+
+**Important:** Keep migration SQL simple (CREATE TABLE, ALTER TABLE, CREATE INDEX, DROP, etc.). The LibSQL runner splits statements on semicolons. If you add migrations containing semicolons inside string literals, triggers, or stored procedures, switch to a proper SQL parser or adjust the runner.
 
 ### Adding tests
 

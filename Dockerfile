@@ -27,6 +27,9 @@ COPY . .
 # Build the application
 RUN npm run build
 
+# Compile LibSQL migration runner to JavaScript so it can run without tsx in production
+RUN node scripts/compile-migrate.js
+
 # Production stage
 FROM node:20-alpine@sha256:ba8312129a193a1f1a781d93afcf6e641956d6e48e3ddefa9b64cd86790ee64c AS runner
 
@@ -47,6 +50,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/package*.json ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 
 # Switch to non-root user
@@ -64,7 +68,7 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV DATABASE_URL="file:/app/data/dev.db"
 
-# Copy entrypoint script
+# Copy entrypoint script (entrypoint was already copied as part of scripts above, but keep explicit for clarity)
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/docker-entrypoint.sh /app/docker-entrypoint.sh
 
 # Fix Windows line endings (CRLF) and ensure executable

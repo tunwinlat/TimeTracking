@@ -41,7 +41,13 @@ fi
 
 # Run database migrations
 echo "Running database migrations..."
-./node_modules/.bin/prisma migrate deploy
+
+if [ -n "${TURSO_DATABASE_URL:-}" ]; then
+    echo "Running migrations against LibSQL / Turso..."
+    node /app/scripts/migrate-libsql.js
+else
+    ./node_modules/.bin/prisma migrate deploy
+fi
 
 # Start the application
 echo "Starting application..."
