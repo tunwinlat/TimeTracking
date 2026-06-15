@@ -81,7 +81,12 @@ async function main() {
 
       // Run the migration statements.
       try {
-        const statements = sql
+        // Strip comments before splitting on semicolons so SQL comments don't
+        // create spurious statements.
+        const stripped = sql
+          .replace(/--[^\n]*/g, '')
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+        const statements = stripped
           .split(';')
           .map((s) => s.trim())
           .filter((s) => s.length > 0)
