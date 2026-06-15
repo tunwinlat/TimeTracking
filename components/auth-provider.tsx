@@ -8,6 +8,7 @@ interface User {
   username: string
   email: string
   isAdmin: boolean
+  timeZone?: string
 }
 
 interface AuthContextType {

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
 import { ChangePasswordSection } from './components/change-password-section'
 import { CraftIntegrationSection } from './components/craft-integration-section'
+import { TimeZoneSection } from './components/timezone-section'
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -22,6 +23,7 @@ export default function SettingsPage() {
 
       {/* Content */}
       <main className="p-4 max-w-2xl mx-auto space-y-6">
+        <TimeZoneSection />
         <ChangePasswordSection />
         <CraftIntegrationSection />
       </main>

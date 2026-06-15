@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
         username: user.username,
         email: user.email,
         isAdmin: user.isAdmin,
+        timeZone: user.timeZone,
       },
     })
   } catch (error) {

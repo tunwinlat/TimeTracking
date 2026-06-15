@@ -90,10 +90,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { title } = result.data
+    const { title, projectId } = result.data
 
     // Run existing task and current task queries concurrently
-    const [existingTask, currentTask] = await Promise.all([
+    const [existingTask, currentTask, project] = await Promise.all([
       // Check for existing active task with the same name
       prisma.task.findFirst({
         where: {
@@ -108,8 +108,19 @@ export async function POST(request: NextRequest) {
           userId: user.id,
           isCurrent: true,
         },
-      })
+      }),
+      // Verify project belongs to user if provided
+      projectId
+        ? prisma.project.findFirst({
+            where: { id: projectId, userId: user.id },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
     ])
+
+    if (projectId && !project) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+    }
 
     if (existingTask) {
       return NextResponse.json(
@@ -118,54 +129,64 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const updateOperations: any[] = []
-
-    // If there's a current task that's running, save its duration before pausing
-    if (currentTask && currentTask.isRunning) {
-      let additionalDuration = 0
-      if (currentTask.lastResumedAt) {
-        additionalDuration = Math.floor(
-          (Date.now() - currentTask.lastResumedAt.getTime()) / 1000
-        )
-      }
-      updateOperations.push(prisma.task.update({
-        where: { id: currentTask.id },
-        data: {
-          isCurrent: false,
-          isRunning: false,
-          totalDuration: currentTask.totalDuration + additionalDuration,
-        },
-      }))
-    } else if (currentTask) {
-      // Just unset current if not running
-      updateOperations.push(prisma.task.update({
-        where: { id: currentTask.id },
-        data: {
-          isCurrent: false,
-        },
-      }))
-    }
-
     const now = new Date()
 
-    // Create new task
-    updateOperations.push(prisma.task.create({
-      data: {
-        userId: user.id,
-        title: title.trim(),
-        startedAt: now,
-        isCurrent: true,
-        isRunning: true,
-        lastResumedAt: now,
-        pauseOnSwitch: true, // Default to pause on switch
-      },
-    }))
+    const task = await prisma.$transaction(async (tx) => {
+      // Optionally create a KanbanTask on the project board so manually started
+      // tasks also appear on the board with the same title.
+      let kanbanTaskId: string | undefined
+      if (projectId) {
+        const kanbanTask = await tx.kanbanTask.create({
+          data: {
+            projectId,
+            title: title.trim(),
+            status: 'IN_PROGRESS',
+            createdById: user.id,
+          },
+          select: { id: true },
+        })
+        kanbanTaskId = kanbanTask.id
+      }
 
-    // ⚡ Bolt Performance Optimization:
-    // Execute multiple sequential database updates using a single transaction to reduce network and database round-trips.
-    // The target task is always pushed last, allowing us to easily retrieve it from the results array.
-    const results = await prisma.$transaction(updateOperations)
-    const task = results[results.length - 1]
+      // If there's a current task that's running, save its duration before pausing
+      if (currentTask && currentTask.isRunning) {
+        let additionalDuration = 0
+        if (currentTask.lastResumedAt) {
+          additionalDuration = Math.floor(
+            (Date.now() - currentTask.lastResumedAt.getTime()) / 1000
+          )
+        }
+        await tx.task.update({
+          where: { id: currentTask.id },
+          data: {
+            isCurrent: false,
+            isRunning: false,
+            totalDuration: currentTask.totalDuration + additionalDuration,
+          },
+        })
+      } else if (currentTask) {
+        // Just unset current if not running
+        await tx.task.update({
+          where: { id: currentTask.id },
+          data: { isCurrent: false },
+        })
+      }
+
+      // Create new time entry task
+      return tx.task.create({
+        data: {
+          userId: user.id,
+          title: title.trim(),
+          projectId: projectId || null,
+          kanbanTaskId,
+          startedAt: now,
+          isCurrent: true,
+          isRunning: true,
+          lastResumedAt: now,
+          pauseOnSwitch: true, // Default to pause on switch
+        },
+      })
+    })
 
     return NextResponse.json({ task })
   } catch (error) {

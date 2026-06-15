@@ -54,6 +54,7 @@ export const updateUserSchema = z.object({
   password: passwordSchema.optional(),
   isAdmin: z.boolean().optional(),
   isActive: z.boolean().optional(),
+  timeZone: z.string().min(1).max(64).optional(),
 })
 
 export const changePasswordSchema = z.object({
@@ -63,6 +64,33 @@ export const changePasswordSchema = z.object({
 
 export const taskSchema = z.object({
   title: z.string().min(1, 'Title is required').max(100, 'Title must be 100 characters or less'),
+  projectId: z.string().optional(),
+})
+
+export const createKanbanTaskSchema = z.object({
+  projectId: z.string().min(1, 'Project is required'),
+  title: z.string().min(1, 'Title is required').max(100, 'Title must be 100 characters or less'),
+  description: z.string().max(5000, 'Description must be 5000 characters or less').optional(),
+  status: z.enum(['TODO', 'IN_PROGRESS', 'DONE']).default('TODO'),
+  deadlineAt: z.string().datetime().optional().or(z.literal('')),
+  assigneeId: z.string().optional().or(z.literal('')),
+})
+
+export const updateKanbanTaskSchema = z.object({
+  title: z.string().min(1).max(100, 'Title must be 100 characters or less').optional(),
+  description: z.string().max(5000, 'Description must be 5000 characters or less').optional(),
+  status: z.enum(['TODO', 'IN_PROGRESS', 'DONE']).optional(),
+  deadlineAt: z.string().datetime().optional().or(z.literal('')),
+  assigneeId: z.string().optional().or(z.literal('')),
+})
+
+export const mergeKanbanTaskSchema = z.object({
+  targetTaskId: z.string().min(1, 'Target task is required'),
+  title: z.string().min(1, 'Title is required').max(100, 'Title must be 100 characters or less'),
+})
+
+export const moveTimeEntrySchema = z.object({
+  targetKanbanTaskId: z.string().min(1, 'Target task is required'),
 })
 
 export const updateTaskSchema = z.object({
@@ -94,4 +122,8 @@ export type UpdateUserInput = z.infer<typeof updateUserSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
 export type TaskInput = z.infer<typeof taskSchema>
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>
+export type CreateKanbanTaskInput = z.infer<typeof createKanbanTaskSchema>
+export type UpdateKanbanTaskInput = z.infer<typeof updateKanbanTaskSchema>
+export type MergeKanbanTaskInput = z.infer<typeof mergeKanbanTaskSchema>
+export type MoveTimeEntryInput = z.infer<typeof moveTimeEntrySchema>
 export type CraftConfigInput = z.infer<typeof craftConfigSchema>

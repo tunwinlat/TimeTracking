@@ -6,7 +6,7 @@ This document provides everything an AI coding agent needs to know to work effec
 
 ## Project Overview
 
-TimeTracking is a web application for tracking work time and tasks. It supports project organization, risk management with a 5x5 heatmap matrix, PDF export, and Craft.do integration for document sync. It is built for small teams or individual use and features multi-user support with admin-managed accounts.
+TimeTracking is a web application for tracking work time and tasks. It supports project organization, risk management with a 5x5 heatmap matrix, PDF export, Craft.do integration for document sync, and per-project Kanban boards. It is built for small teams or individual use and features multi-user support with admin-managed accounts.
 
 The application is a monolithic Next.js app using the App Router, with colocated pages and API routes. Data is stored in SQLite via Prisma ORM. Authentication is custom session-based (not NextAuth.js, despite the dependency being present historically).
 
@@ -42,11 +42,14 @@ The application is a monolithic Next.js app using the App Router, with colocated
 │   ├── api/                # REST API endpoints
 │   │   ├── auth/           # login, logout, check, setup, change-password
 │   │   ├── admin/          # user/settings CRUD (admin only)
-│   │   ├── tasks/          # task CRUD + lifecycle (pause, resume, complete, switch, adjust-time, notes, sync-craft)
-│   │   ├── projects/       # project CRUD + archive/restore + sync-risks
+│   │   ├── tasks/          # task/time-entry CRUD + lifecycle (pause, resume, complete, switch, adjust-time, notes, sync-craft)
+│   │   ├── projects/       # project CRUD + archive/restore + sync-risks + kanban list/create
+│   │   ├── kanban/         # kanban task CRUD + start work + merge
+│   │   ├── time-entries/   # time entry reassignment between kanban tasks
 │   │   ├── risks/          # risk CRUD + track time
 │   │   ├── days/           # day completion records
 │   │   ├── craft/          # Craft.do integration config
+│   │   ├── user/           # current user profile updates (timezone)
 │   │   ├── completed-dates/*
 │   │   ├── completed-tasks/*
 │   │   ├── settings        # public site title endpoint
@@ -60,6 +63,7 @@ The application is a monolithic Next.js app using the App Router, with colocated
 │   └── globals.css         # Tailwind + CSS variables
 ├── components/
 │   ├── ui/                 # shadcn/ui components (Button, Card, Dialog, etc.)
+│   ├── kanban-board.tsx    # Project Kanban board (DND + mobile arrows)
 │   └── *.tsx               # App-specific components
 ├── hooks/
 │   └── use-tasks.ts        # Custom React hook for task state
@@ -161,7 +165,8 @@ SQLite/LibSQL-compatible schema with the following models:
 
 - **User** — `email`, `username`, `passwordHash`, `isAdmin`, `isActive`
 - **Session** — `token` (unique), `expiresAt` (7 days from creation)
-- **Task** — `title`, `notes`, `startedAt`, `endedAt`, `totalDuration`, `status` (ACTIVE / COMPLETED / ARCHIVED), `isCurrent`, `isRunning`, `pauseOnSwitch`
+- **Task** — `title`, `notes`, `startedAt`, `endedAt`, `totalDuration`, `status` (ACTIVE / COMPLETED / ARCHIVED), `isCurrent`, `isRunning`, `pauseOnSwitch`. Tasks are also used as *time entries* and can be linked to a KanbanTask.
+- **KanbanTask** — project board card with `title`, `description`, `status` (TODO / IN_PROGRESS / DONE), optional `deadlineAt`, optional `assigneeId`, and related `timeEntries`.
 - **Project** — `name`, `color`, `isActive`, `craftFolderId`
 - **Risk** — `title`, `description`, `likelihood` (1-5), `impact` (1-5), `mitigationPlan`, `status`
 - **Day** — `date`, `completedAt`, `craftSynced`
@@ -171,7 +176,8 @@ SQLite/LibSQL-compatible schema with the following models:
 Key patterns:
 - Snake-case column names mapped via `@map()` in Prisma schema.
 - Cascading deletes on all User relations.
-- Optional Project and Risk associations on Tasks.
+- Optional Project, Risk, and KanbanTask associations on Tasks.
+- Per-project Kanban boards. Starting work on a KanbanTask creates a new time-entry Task linked to it. Manually created timer tasks linked to a project also create a matching KanbanTask.
 
 ---
 
@@ -278,6 +284,8 @@ This codebase has undergone security hardening. Be extremely careful when modify
 | `NEXTAUTH_URL` | Application base URL | No (default: `http://localhost:3000`) |
 | `ENCRYPTION_KEY` | 32-byte hex key for AES-256-GCM | Yes (if using Craft.do integration) |
 
+**Note:** User time zones are stored in the `User.timeZone` column and default to `UTC`. Deadlines are always stored in UTC and displayed in the user's selected time zone.
+
 ---
 
 ## Deployment
@@ -362,6 +370,23 @@ npx shadcn add <component-name>
 ```
 
 Components are installed to `components/ui/`.
+
+### Kanban boards
+
+- Each project has a Kanban board with **To Do**, **In Progress**, and **Done** columns.
+- Kanban tasks can be moved by drag-and-drop or by left/right arrow buttons (mobile friendly).
+- Clicking a Kanban task opens a detail dialog where you can edit title/description, set an optional deadline, assign a user, start work, merge into another task, or delete.
+- Starting work on a Kanban task creates a new time-entry `Task` linked to it and switches the timer to that entry.
+- Time entries can be moved between Kanban tasks.
+- Merging a Kanban task into another moves all its time entries and lets you choose the merged title.
+- Deadlines are stored in UTC and displayed in the user's selected time zone.
+
+### Responsive UI
+
+- The app header collapses secondary navigation into a dropdown menu on smaller screens.
+- Project view tabs use compact icons on mobile.
+- Kanban board stacks columns vertically on mobile and uses a 3-column grid on desktop.
+- Long titles and descriptions are truncated with line-clamp to prevent layout overflow.
 
 ### Adding a database migration
 

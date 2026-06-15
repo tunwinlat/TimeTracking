@@ -18,14 +18,17 @@ model User {
   passwordHash String   @map("password_hash")
   isAdmin      Boolean  @default(false) @map("is_admin")
   isActive     Boolean  @default(true) @map("is_active")
+  timeZone     String   @default("UTC") @map("time_zone")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   // Relations
-  tasks       Task[]
-  sessions    Session[]
-  craftConfig CraftConfig?
-  projects    Project[]
+  tasks            Task[]
+  sessions         Session[]
+  craftConfig      CraftConfig?
+  projects         Project[]
+  assignedTasks    KanbanTask[] @relation("KanbanTaskAssignee")
+  createdKanbanTasks KanbanTask[] @relation("KanbanTaskCreator")
 
   @@map("users")
 }
@@ -78,6 +81,10 @@ model Task {
   // Risk association (optional)
   riskId String? @map("risk_id")
 
+  // Kanban board association (optional). When set, this Task is a time entry
+  // belonging to the referenced KanbanTask.
+  kanbanTaskId String? @map("kanban_task_id")
+
   // Craft sync info
   craftDocId      String?   @map("craft_doc_id")
   craftDocUrl     String?   @map("craft_doc_url")
@@ -90,16 +97,18 @@ model Task {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  day     Day?     @relation(fields: [dayId], references: [id])
-  project Project? @relation(fields: [projectId], references: [id])
-  risk    Risk?    @relation(fields: [riskId], references: [id])
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day        Day?        @relation(fields: [dayId], references: [id])
+  project    Project?    @relation(fields: [projectId], references: [id])
+  risk       Risk?       @relation(fields: [riskId], references: [id])
+  kanbanTask KanbanTask? @relation(fields: [kanbanTaskId], references: [id], onDelete: SetNull)
 
   // ⚡ Bolt Performance Optimization:
   // Added composite indexes to speed up frequently queried field combinations
   // without triggering full table scans for dashboard and active task queries.
   @@index([userId, status])
   @@index([userId, isCurrent])
+  @@index([kanbanTaskId])
   @@map("tasks")
 }
 
@@ -117,9 +126,10 @@ model Project {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tasks Task[]
-  risks Risk[]
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks       Task[]
+  risks       Risk[]
+  kanbanTasks KanbanTask[]
 
   // ⚡ Bolt Performance Optimization:
   // Added composite index for fast retrieval of active projects in API endpoints.
@@ -200,8 +210,37 @@ model AppSetting {
   @@map("app_settings")
 }
 
+model KanbanTask {
+  id          String           @id @default(uuid())
+  projectId   String           @map("project_id")
+  title       String
+  description String           @default("")
+  status      KanbanTaskStatus @default(TODO)
+  deadlineAt  DateTime?        @map("deadline_at")
+  assigneeId  String?          @map("assignee_id")
+  createdById String           @map("created_by_id")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy   User    @relation("KanbanTaskCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  assignee    User?   @relation("KanbanTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  timeEntries Task[]
+
+  @@index([projectId, status])
+  @@index([assigneeId])
+  @@map("kanban_tasks")
+}
+
 enum TaskStatus {
   ACTIVE
   COMPLETED
   ARCHIVED
+}
+
+enum KanbanTaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
 }
