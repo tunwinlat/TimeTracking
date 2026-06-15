@@ -41,3 +41,7 @@
 **Vulnerability:** The `validateSession` function did not check if the associated user was active (`!session.user.isActive`), allowing deactivated users to bypass authorization checks if they possessed an unexpired session token.
 **Learning:** Checking the validity of a session token is insufficient if the underlying entity (user account) has changed state (e.g., deactivated, suspended) but existing sessions were not purged.
 **Prevention:** Always verify the core authorization state of the user account retrieved from the session before validating the session itself, or enforce rigorous session invalidation on any user state change.
+## 2025-05-18 - Session Fixation Race Condition Fix
+**Vulnerability:** Rotating an active session upon login via `regenerateSession(userId, oldToken)` involved deleting the old session and creating a new one as two distinct sequential database queries. This lacked atomicity, exposing the process to race conditions or partial failures.
+**Learning:** Sequential, non-atomic deletion and creation of sessions leaves a brief window where the system is inconsistent, which could result in a corrupted session state or unintentional forced logout if an error occurs mid-process.
+**Prevention:** Always bundle related lifecycle state changes (like deleting an old session and creating a new one) into a single atomic operation. Wrapping the operations in a `prisma.$transaction` array guarantees atomicity and robust session management.

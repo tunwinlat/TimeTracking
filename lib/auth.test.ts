@@ -14,7 +14,13 @@ mock.module('./db', () => ({
     session: {
       create: mock(() => Promise.resolve({ token: 'new-token' })),
       deleteMany: mock(() => Promise.resolve({ count: 1 })),
+      findUnique: mock(() => Promise.resolve(null)),
+      delete: mock(() => Promise.resolve()),
     },
+    $transaction: mock((operations) => {
+      // Simulate executing the transaction operations
+      return Promise.all(operations)
+    }),
   },
 }))
 
@@ -142,6 +148,7 @@ describe('Auth Utilities', () => {
       const oldToken = 'old-token'
       await regenerateSession(userId, oldToken)
 
+      expect(prisma.$transaction).toHaveBeenCalled()
       expect(prisma.session.deleteMany).toHaveBeenCalledWith({
         where: { token: oldToken }
       })
