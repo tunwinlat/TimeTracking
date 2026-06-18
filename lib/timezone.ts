@@ -11,21 +11,32 @@ export function getUserTimeZone(userTimeZone?: string | null): string {
  * Convert a UTC ISO string to a datetime-local input value in the user's timezone.
  * Returns empty string if no date is provided.
  */
+// ⚡ Bolt: Cache DateTimeFormat instantiation to avoid overhead on frequent calls
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
+
 export function utcToDateTimeLocal(utcIso: string | Date | null | undefined, timeZone: string): string {
   if (!utcIso) return ''
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(date)
 
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+  const cacheKey = `local:${timeZone}`
+  let formatter = dateTimeFormatCache.get(cacheKey)
+  if (!formatter) {
+    // ⚡ Bolt: Use 'sv-SE' locale to natively format as 'YYYY-MM-DD HH:mm'
+    // instead of slowly iterating through parts array
+    formatter = new Intl.DateTimeFormat('sv-SE', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+    dateTimeFormatCache.set(cacheKey, formatter)
+  }
+
+  // Handle both standard space and Narrow No-Break Space (U+202F) from ICU updates
+  return formatter.format(date).replace(/[\s\u202F]/, 'T')
 }
 
 /**
@@ -63,18 +74,23 @@ function getTimeZoneOffsetMinutes(
   // Build an ISO-like string without timezone info and let Intl tell us the offset.
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute))
 
-  // Use Intl.DateTimeFormat to get the offset string for the target timezone.
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    timeZoneName: 'longOffset',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-    hour12: false,
-  })
+  // ⚡ Bolt: Cache DateTimeFormat to avoid expensive repeated initializations
+  const cacheKey = `offset:${timeZone}`
+  let formatter = dateTimeFormatCache.get(cacheKey)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'longOffset',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+      hour12: false,
+    })
+    dateTimeFormatCache.set(cacheKey, formatter)
+  }
 
   const parts = formatter.formatToParts(date)
   const offsetPart = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT'
@@ -96,15 +112,24 @@ function getTimeZoneOffsetMinutes(
  */
 export function formatDeadline(utcIso: string | Date, timeZone: string): string {
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).format(date)
+
+  // ⚡ Bolt: Cache DateTimeFormat to avoid expensive initialization on render loops
+  const cacheKey = `deadline:${timeZone}`
+  let formatter = dateTimeFormatCache.get(cacheKey)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+    dateTimeFormatCache.set(cacheKey, formatter)
+  }
+
+  return formatter.format(date)
 }
 
 /**
