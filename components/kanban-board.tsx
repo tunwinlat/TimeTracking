@@ -1020,9 +1020,9 @@ function MergeDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Target task</Label>
+            <Label htmlFor="merge-target-task">Target task</Label>
             <Select value={targetId} onValueChange={setTargetId}>
-              <SelectTrigger>
+              <SelectTrigger id="merge-target-task">
                 <SelectValue placeholder="Select task" />
               </SelectTrigger>
               <SelectContent className="max-h-64">
@@ -1033,8 +1033,8 @@ function MergeDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Merged title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
+            <Label htmlFor="merged-title">Merged title</Label>
+            <Input id="merged-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
           </div>
         </div>
         <DialogFooter>
@@ -1071,9 +1071,9 @@ function MoveTimeEntryDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label>Target task</Label>
+          <Label htmlFor="move-target-task">Target task</Label>
           <Select value={targetId} onValueChange={setTargetId}>
-            <SelectTrigger>
+            <SelectTrigger id="move-target-task">
               <SelectValue placeholder="Select task" />
             </SelectTrigger>
             <SelectContent className="max-h-64">

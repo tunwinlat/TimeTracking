@@ -122,9 +122,10 @@ export function NewRiskDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-3">
-              <Label className="text-xs uppercase font-bold text-slate-500">Likelihood (1-5)</Label>
+              <Label htmlFor="likelihood" className="text-xs uppercase font-bold text-slate-500">Likelihood (1-5)</Label>
               <div className="flex items-center gap-3">
                 <input 
+                  id="likelihood"
                   type="range" min="1" max="5" step="1" 
                   value={likelihood} 
                   onChange={(e) => setLikelihood(Number(e.target.value))}
@@ -136,9 +137,10 @@ export function NewRiskDialog({
               </div>
             </div>
             <div className="space-y-3">
-              <Label className="text-xs uppercase font-bold text-slate-500">Impact (1-5)</Label>
+              <Label htmlFor="impact" className="text-xs uppercase font-bold text-slate-500">Impact (1-5)</Label>
               <div className="flex items-center gap-3">
                 <input 
+                  id="impact"
                   type="range" min="1" max="5" step="1" 
                   value={impact} 
                   onChange={(e) => setImpact(Number(e.target.value))}

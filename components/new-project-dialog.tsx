@@ -127,8 +127,8 @@ export function NewProjectDialog({ open, onOpenChange, onProjectCreated }: NewPr
             </div>
 
             <div>
-              <Label className="mb-2 block">Color</Label>
-              <div className="flex flex-wrap gap-2">
+              <Label id="color-label" className="mb-2 block">Color</Label>
+              <div role="group" aria-labelledby="color-label" className="flex flex-wrap gap-2">
                 {PROJECT_COLORS.map((c) => (
                   <button
                     key={c}
