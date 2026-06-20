@@ -198,8 +198,8 @@ export function NewTaskDialog({ open, onOpenChange, onTaskCreated, projectId, pr
 
             {/* Quick Suggestions */}
             <div className="space-y-2">
-              <Label className="text-xs text-slate-500 uppercase tracking-wider">Quick Templates</Label>
-              <div className="flex flex-wrap gap-2">
+              <Label id="quick-templates-label" className="text-xs text-slate-500 uppercase tracking-wider">Quick Templates</Label>
+              <div role="group" aria-labelledby="quick-templates-label" className="flex flex-wrap gap-2">
                 {TITLE_SUGGESTIONS.map((suggestion, index) => (
                   <button
                     key={index}
