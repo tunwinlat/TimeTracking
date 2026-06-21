@@ -11,21 +11,29 @@ export function getUserTimeZone(userTimeZone?: string | null): string {
  * Convert a UTC ISO string to a datetime-local input value in the user's timezone.
  * Returns empty string if no date is provided.
  */
+// Cache formatters for performance
+const dateTimeLocalCache = new Map<string, Intl.DateTimeFormat>()
+function getCachedDateTimeLocal(timeZone: string): Intl.DateTimeFormat {
+  let formatter = dateTimeLocalCache.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('sv-SE', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+    dateTimeLocalCache.set(timeZone, formatter)
+  }
+  return formatter
+}
+
 export function utcToDateTimeLocal(utcIso: string | Date | null | undefined, timeZone: string): string {
   if (!utcIso) return ''
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(date)
-
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+  return getCachedDateTimeLocal(timeZone).format(date).replace(/[\s\u202F]/, 'T')
 }
 
 /**
@@ -52,6 +60,26 @@ export function dateTimeLocalToUtc(localValue: string, timeZone: string): string
  * Get the offset in minutes from the target timezone to UTC for a given local date/time.
  * Positive means the timezone is ahead of UTC.
  */
+const offsetFormatterCache = new Map<string, Intl.DateTimeFormat>()
+function getCachedOffsetFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = offsetFormatterCache.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'longOffset',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+      hour12: false,
+    })
+    offsetFormatterCache.set(timeZone, formatter)
+  }
+  return formatter
+}
+
 function getTimeZoneOffsetMinutes(
   year: number,
   month: number,
@@ -64,19 +92,7 @@ function getTimeZoneOffsetMinutes(
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute))
 
   // Use Intl.DateTimeFormat to get the offset string for the target timezone.
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    timeZoneName: 'longOffset',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-    hour12: false,
-  })
-
-  const parts = formatter.formatToParts(date)
+  const parts = getCachedOffsetFormatter(timeZone).formatToParts(date)
   const offsetPart = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT'
 
   if (offsetPart === 'GMT') return 0
@@ -94,17 +110,27 @@ function getTimeZoneOffsetMinutes(
 /**
  * Format a UTC deadline for display in the user's timezone.
  */
+const deadlineFormatterCache = new Map<string, Intl.DateTimeFormat>()
+function getCachedDeadlineFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = deadlineFormatterCache.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+    deadlineFormatterCache.set(timeZone, formatter)
+  }
+  return formatter
+}
+
 export function formatDeadline(utcIso: string | Date, timeZone: string): string {
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).format(date)
+  return getCachedDeadlineFormatter(timeZone).format(date)
 }
 
 /**
