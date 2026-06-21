@@ -16,3 +16,7 @@
 ## 2026-05-15 - Redundant Nested Includes in findMany cause N+1 Overhead
 **Learning:** Using `include: { user: { include: { craftConfig: true } } }` on a `findMany` query (e.g. fetching all tasks for a specific user) forces Prisma and the database to redundantly process, allocate, and serialize the exact same parent `user` and `craftConfig` objects for every single child record returned.
 **Action:** Always decouple parent/config data lookups from child list queries when the parent is common. Use `Promise.all` to fetch the child list (e.g. `activeTasks`) and the shared configuration (e.g. `craftConfig`) in parallel independent queries to minimize memory footprint and database serialization overhead.
+
+## 2024-05-15 - Optimize Timezone Formatting
+**Learning:** Using `Intl.DateTimeFormat().formatToParts()` inside frequently called utilities introduces major overhead, and instantiating `Intl.DateTimeFormat` on every call is a significant V8 CPU bottleneck.
+**Action:** Always cache `Intl.DateTimeFormat` instances in a `Map` keyed by `timeZone` (and other options) in utility modules. For specific layouts like `YYYY-MM-DDTHH:mm`, rely on native locales like `sv-SE` using `.format()` and string replacements rather than expensive `.formatToParts()` mappings.
