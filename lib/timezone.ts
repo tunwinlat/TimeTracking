@@ -1,6 +1,20 @@
 // Timezone helpers. All deadlines are stored in UTC. Display/input conversion is
 // done with the user's selected time zone (or UTC as the global default).
 
+// Cache for Intl.DateTimeFormat to improve performance
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
+
+function getCachedDateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  // Use a deterministic key based on locale and options
+  const key = `${locale}-${JSON.stringify(options)}`
+  let formatter = dateTimeFormatCache.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options)
+    dateTimeFormatCache.set(key, formatter)
+  }
+  return formatter
+}
+
 export const DEFAULT_TIMEZONE = 'UTC'
 
 export function getUserTimeZone(userTimeZone?: string | null): string {
@@ -14,7 +28,9 @@ export function getUserTimeZone(userTimeZone?: string | null): string {
 export function utcToDateTimeLocal(utcIso: string | Date | null | undefined, timeZone: string): string {
   if (!utcIso) return ''
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  const parts = new Intl.DateTimeFormat('en-CA', {
+
+  // Use sv-SE locale natively outputs YYYY-MM-DD HH:mm, replace space with T
+  const formatter = getCachedDateTimeFormat('sv-SE', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
@@ -22,10 +38,10 @@ export function utcToDateTimeLocal(utcIso: string | Date | null | undefined, tim
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  }).formatToParts(date)
+  })
 
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+  // Modern ICU might use Narrow No-Break Space (U+202F) instead of a standard space
+  return formatter.format(date).replace(/[\s\u202F]/, 'T')
 }
 
 /**
@@ -64,7 +80,7 @@ function getTimeZoneOffsetMinutes(
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute))
 
   // Use Intl.DateTimeFormat to get the offset string for the target timezone.
-  const formatter = new Intl.DateTimeFormat('en-US', {
+  const formatter = getCachedDateTimeFormat('en-US', {
     timeZone,
     timeZoneName: 'longOffset',
     year: 'numeric',
@@ -96,7 +112,7 @@ function getTimeZoneOffsetMinutes(
  */
 export function formatDeadline(utcIso: string | Date, timeZone: string): string {
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  return new Intl.DateTimeFormat('en-US', {
+  const formatter = getCachedDateTimeFormat('en-US', {
     timeZone,
     month: 'short',
     day: 'numeric',
@@ -104,7 +120,8 @@ export function formatDeadline(utcIso: string | Date, timeZone: string): string 
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
-  }).format(date)
+  })
+  return formatter.format(date)
 }
 
 /**
