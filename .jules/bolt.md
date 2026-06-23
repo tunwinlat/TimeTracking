@@ -16,3 +16,6 @@
 ## 2026-05-15 - Redundant Nested Includes in findMany cause N+1 Overhead
 **Learning:** Using `include: { user: { include: { craftConfig: true } } }` on a `findMany` query (e.g. fetching all tasks for a specific user) forces Prisma and the database to redundantly process, allocate, and serialize the exact same parent `user` and `craftConfig` objects for every single child record returned.
 **Action:** Always decouple parent/config data lookups from child list queries when the parent is common. Use `Promise.all` to fetch the child list (e.g. `activeTasks`) and the shared configuration (e.g. `craftConfig`) in parallel independent queries to minimize memory footprint and database serialization overhead.
+## 2026-06-23 - Cache Intl.DateTimeFormat with JSON.stringify keys
+**Learning:** When implementing a cache for `Intl.DateTimeFormat` instances, generating the cache key using `${locale}:${JSON.stringify(options)}` is safe and effective if options are inline literals.
+**Action:** Use `JSON.stringify(options)` to reliably cache ICU objects where options objects are hardcoded and have deterministic property orders.
