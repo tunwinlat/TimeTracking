@@ -1,6 +1,21 @@
 // Timezone helpers. All deadlines are stored in UTC. Display/input conversion is
 // done with the user's selected time zone (or UTC as the global default).
 
+// ⚡ Bolt: Cache for Intl.DateTimeFormat to improve performance
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
+
+function getCachedDateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const cacheKey = `${locale}:${JSON.stringify(options)}`
+  let formatter = dateTimeFormatCache.get(cacheKey)
+
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options)
+    dateTimeFormatCache.set(cacheKey, formatter)
+  }
+
+  return formatter
+}
+
 export const DEFAULT_TIMEZONE = 'UTC'
 
 export function getUserTimeZone(userTimeZone?: string | null): string {
@@ -14,7 +29,7 @@ export function getUserTimeZone(userTimeZone?: string | null): string {
 export function utcToDateTimeLocal(utcIso: string | Date | null | undefined, timeZone: string): string {
   if (!utcIso) return ''
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const parts = getCachedDateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
@@ -64,7 +79,7 @@ function getTimeZoneOffsetMinutes(
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute))
 
   // Use Intl.DateTimeFormat to get the offset string for the target timezone.
-  const formatter = new Intl.DateTimeFormat('en-US', {
+  const formatter = getCachedDateTimeFormat('en-US', {
     timeZone,
     timeZoneName: 'longOffset',
     year: 'numeric',
@@ -96,7 +111,7 @@ function getTimeZoneOffsetMinutes(
  */
 export function formatDeadline(utcIso: string | Date, timeZone: string): string {
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  return new Intl.DateTimeFormat('en-US', {
+  return getCachedDateTimeFormat('en-US', {
     timeZone,
     month: 'short',
     day: 'numeric',
