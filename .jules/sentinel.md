@@ -41,3 +41,7 @@
 **Vulnerability:** The `validateSession` function did not check if the associated user was active (`!session.user.isActive`), allowing deactivated users to bypass authorization checks if they possessed an unexpired session token.
 **Learning:** Checking the validity of a session token is insufficient if the underlying entity (user account) has changed state (e.g., deactivated, suspended) but existing sessions were not purged.
 **Prevention:** Always verify the core authorization state of the user account retrieved from the session before validating the session itself, or enforce rigorous session invalidation on any user state change.
+## 2025-06-25 - Additional SSRF Bypass via IPv4-mapped IPv6 Loopback Addresses
+**Vulnerability:** The application's SSRF protection (`isExternalUrl`) only blocked IPv4-mapped IPv6 loopbacks for the `127.0.x.x` range (`7f00` in hex). Other loopback addresses like `127.1.0.1` map to `7f01` and bypassed the regex.
+**Learning:** `new URL()` in Node normalizes IPv4-mapped IPv6 loopbacks (e.g. `[::ffff:127.1.0.1]`) to hex strings like `[::ffff:7f01:1]`. The entire `127.0.0.0/8` range maps to the hex range `7f00:` to `7fff:`.
+**Prevention:** Always block the full IPv4-mapped IPv6 range by using `7f[0-9a-f]{2}:` in regexes for `127.x.x.x` ranges instead of a single `7f00:` prefix.
