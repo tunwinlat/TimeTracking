@@ -38,6 +38,8 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://172.31.255.255")).toBe(false);
     expect(isExternalUrl("http://169.254.169.254")).toBe(false); // Cloud metadata
     // IPv4-mapped IPv6 private networks
+    expect(isExternalUrl("http://[::ffff:127.1.0.1]")).toBe(false); // IPv4-mapped IPv6 loopback bypass check
+    expect(isExternalUrl("http://[::ffff:7f01:1]")).toBe(false); // Hex format bypass check
     expect(isExternalUrl("http://[::ffff:10.0.0.1]")).toBe(false);
     expect(isExternalUrl("http://[::ffff:a00:1]")).toBe(false); // 10.0.0.1 in hex
     expect(isExternalUrl("http://[::ffff:0a00:1]")).toBe(false);
