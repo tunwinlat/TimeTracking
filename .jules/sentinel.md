@@ -41,3 +41,7 @@
 **Vulnerability:** The `validateSession` function did not check if the associated user was active (`!session.user.isActive`), allowing deactivated users to bypass authorization checks if they possessed an unexpired session token.
 **Learning:** Checking the validity of a session token is insufficient if the underlying entity (user account) has changed state (e.g., deactivated, suspended) but existing sessions were not purged.
 **Prevention:** Always verify the core authorization state of the user account retrieved from the session before validating the session itself, or enforce rigorous session invalidation on any user state change.
+## 2025-10-24 - Race Condition in Session Fixation Prevention
+**Vulnerability:** `regenerateSession` in `lib/auth.ts` non-atomically deleted the old session before creating a new one. If the process crashed between operations, the user was left with no valid sessions.
+**Learning:** Sequential non-atomic operations for critical state transitions (like rotating authentication tokens) introduce failure windows that lead to state corruption or availability issues.
+**Prevention:** Wrap interdependent session lifecycle changes in a `prisma.$transaction` array. Note that when migrating sequential Prisma calls to an array transaction, operations might need to be explicitly written into the array rather than calling wrapper functions that themselves execute independent queries.
