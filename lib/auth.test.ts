@@ -15,6 +15,7 @@ mock.module('./db', () => ({
       create: mock(() => Promise.resolve({ token: 'new-token' })),
       deleteMany: mock(() => Promise.resolve({ count: 1 })),
     },
+    $transaction: mock((operations) => Promise.all(operations)),
   },
 }))
 
