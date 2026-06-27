@@ -40,6 +40,8 @@ describe("isExternalUrl", () => {
     // IPv4-mapped IPv6 private networks
     expect(isExternalUrl("http://[::ffff:10.0.0.1]")).toBe(false);
     expect(isExternalUrl("http://[::ffff:a00:1]")).toBe(false); // 10.0.0.1 in hex
+    expect(isExternalUrl("http://[::ffff:127.1.2.3]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:7f01:203]")).toBe(false); // 127.1.2.3 in hex
     expect(isExternalUrl("http://[::ffff:0a00:1]")).toBe(false);
     expect(isExternalUrl("http://[::ffff:192.168.0.1]")).toBe(false);
     expect(isExternalUrl("http://[::ffff:c0a8:1]")).toBe(false); // 192.168.0.1 in hex
