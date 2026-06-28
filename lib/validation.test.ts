@@ -23,7 +23,9 @@ describe("isExternalUrl", () => {
     expect(isExternalUrl("http://[::]")).toBe(false);
     // IPv4-mapped IPv6 loopbacks
     expect(isExternalUrl("http://[::ffff:127.0.0.1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:127.1.0.1]")).toBe(false);
     expect(isExternalUrl("http://[::ffff:7f00:1]")).toBe(false);
+    expect(isExternalUrl("http://[::ffff:7f01:1]")).toBe(false);
     expect(isExternalUrl("http://[::127.0.0.1]")).toBe(false); // IPv4-compatible IPv6 loopback
     expect(isExternalUrl("http://[0:0:0:0:0:ffff:127.0.0.1]")).toBe(false); // expanded IPv4-mapped IPv6 loopback
     expect(isExternalUrl("http://[0:0:0:0:0:ffff:7f00:1]")).toBe(false); // normalized expanded IPv4-mapped IPv6 loopback
