@@ -111,7 +111,7 @@ openssl rand -hex 32
 
 Environment files are ignored by Git. Keep these values private and use different secrets per deployment.
 
-> **Note:** `NEXTAUTH_SECRET`/`NEXTAUTH_URL` in `docker-compose.yml` are legacy entries — authentication is fully custom and does not use NextAuth.
+> **Note:** authentication is fully custom (bcrypt + database sessions) — the app does not use NextAuth, and no `NEXTAUTH_*` variables are needed.
 
 ### Database behavior
 
