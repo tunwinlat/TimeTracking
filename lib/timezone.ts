@@ -7,6 +7,9 @@ export function getUserTimeZone(userTimeZone?: string | null): string {
   return userTimeZone || DEFAULT_TIMEZONE
 }
 
+// Cache for Intl.DateTimeFormat to improve performance by avoiding expensive repeated instantiations
+const dateTimeLocalCache = new Map<string, Intl.DateTimeFormat>()
+
 /**
  * Convert a UTC ISO string to a datetime-local input value in the user's timezone.
  * Returns empty string if no date is provided.
@@ -14,18 +17,25 @@ export function getUserTimeZone(userTimeZone?: string | null): string {
 export function utcToDateTimeLocal(utcIso: string | Date | null | undefined, timeZone: string): string {
   if (!utcIso) return ''
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(date)
 
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+  let formatter = dateTimeLocalCache.get(timeZone)
+  if (!formatter) {
+    // ⚡ Bolt Optimization: Using sv-SE locale outputs YYYY-MM-DD HH:mm natively,
+    // avoiding the significant CPU overhead of formatToParts() + manual string concatenation
+    formatter = new Intl.DateTimeFormat('sv-SE', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+    dateTimeLocalCache.set(timeZone, formatter)
+  }
+
+  // Replace space/narrow no-break space with 'T' to match standard HTML datetime-local format
+  return formatter.format(date).replace(/[\s\u202F]/, 'T')
 }
 
 /**
@@ -48,6 +58,9 @@ export function dateTimeLocalToUtc(localValue: string, timeZone: string): string
   return utcDate.toISOString()
 }
 
+// Cache for Intl.DateTimeFormat to improve performance by avoiding expensive repeated instantiations
+const timeZoneOffsetCache = new Map<string, Intl.DateTimeFormat>()
+
 /**
  * Get the offset in minutes from the target timezone to UTC for a given local date/time.
  * Positive means the timezone is ahead of UTC.
@@ -64,17 +77,21 @@ function getTimeZoneOffsetMinutes(
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute))
 
   // Use Intl.DateTimeFormat to get the offset string for the target timezone.
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    timeZoneName: 'longOffset',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-    hour12: false,
-  })
+  let formatter = timeZoneOffsetCache.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'longOffset',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+      hour12: false,
+    })
+    timeZoneOffsetCache.set(timeZone, formatter)
+  }
 
   const parts = formatter.formatToParts(date)
   const offsetPart = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT'
@@ -91,20 +108,30 @@ function getTimeZoneOffsetMinutes(
   return sign * (offsetHours * 60 + offsetMinutes)
 }
 
+// Cache for Intl.DateTimeFormat to improve performance by avoiding expensive repeated instantiations
+const deadlineFormatCache = new Map<string, Intl.DateTimeFormat>()
+
 /**
  * Format a UTC deadline for display in the user's timezone.
  */
 export function formatDeadline(utcIso: string | Date, timeZone: string): string {
   const date = typeof utcIso === 'string' ? new Date(utcIso) : utcIso
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).format(date)
+
+  let formatter = deadlineFormatCache.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+    deadlineFormatCache.set(timeZone, formatter)
+  }
+
+  return formatter.format(date)
 }
 
 /**
