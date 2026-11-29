@@ -11,6 +11,7 @@ mock.module('bcryptjs', () => ({
 // Mock prisma
 mock.module('./db', () => ({
   prisma: {
+    $transaction: mock((operations: unknown[]) => Promise.all(operations)),
     session: {
       create: mock(() => Promise.resolve({ token: 'new-token' })),
       deleteMany: mock(() => Promise.resolve({ count: 1 })),

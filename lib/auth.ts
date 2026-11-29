@@ -60,8 +60,32 @@ export async function deleteSession(token: string): Promise<void> {
  * If an old token is provided, it is invalidated before creating a new one.
  */
 export async function regenerateSession(userId: string, oldToken?: string): Promise<string> {
+  const token = generateToken()
+  const expiresAt = new Date()
+  expiresAt.setDate(expiresAt.getDate() + 7) // 7 days
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const operations: any[] = []
+
   if (oldToken) {
-    await deleteSession(oldToken)
+    operations.push(
+      prisma.session.deleteMany({
+        where: { token: oldToken },
+      })
+    )
   }
-  return createSession(userId)
+
+  operations.push(
+    prisma.session.create({
+      data: {
+        userId,
+        token,
+        expiresAt,
+      },
+    })
+  )
+
+  await prisma.$transaction(operations)
+
+  return token
 }
