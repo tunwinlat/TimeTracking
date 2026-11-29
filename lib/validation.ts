@@ -7,7 +7,7 @@ export const isExternalUrl = (urlStr: string) => {
 
     if (hostname === 'localhost') return false
 
-    if (hostname.startsWith('127.') || /^\[::(?:ffff:)?(7f00:|127\.)/i.test(hostname)) return false
+    if (hostname.startsWith('127.') || /^\[::(?:ffff:)?(7f[0-9a-f]{2}:|127\.)/i.test(hostname)) return false
     if (hostname === '0.0.0.0' || /^\[::(?:ffff:)?(0:0|0\.0\.0\.0)\]/i.test(hostname)) return false
     if (hostname === '[::1]' || hostname === '[::]') return false
 
