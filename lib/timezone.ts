@@ -1,6 +1,21 @@
 // Timezone helpers. All deadlines are stored in UTC. Display/input conversion is
 // done with the user's selected time zone (or UTC as the global default).
 
+// ⚡ Bolt: Cache for Intl.DateTimeFormat to improve performance
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
+
+function getCachedDateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const cacheKey = `${locale}:${JSON.stringify(options)}`
+  let formatter = dateTimeFormatCache.get(cacheKey)
+
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options)
+    dateTimeFormatCache.set(cacheKey, formatter)
+  }
+
+  return formatter
+}
+
 export const DEFAULT_TIMEZONE = 'UTC'
 
 // Cache for Intl.DateTimeFormat to improve performance
