@@ -22,6 +22,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -446,9 +447,14 @@ function KanbanColumn({
               {tasks.length}
             </span>
           </CardTitle>
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onAddTask} aria-label={`Add task to ${column.label}`}>
-            <Plus className="w-4 h-4" />
-          </Button>
+          <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onAddTask} aria-label={`Add task to ${column.label}`}>
+                <Plus className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Add task to {column.label}</TooltipContent>
+          </Tooltip>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 min-h-[120px]">
@@ -562,46 +568,66 @@ function SortableKanbanCard({
 
       <div className="flex items-center justify-between mt-3 pt-2 border-t dark:border-slate-800">
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => onMove(task, 'left')}
-            disabled={task.status === 'TODO'}
-            aria-label="Move left"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => onMove(task, 'right')}
-            disabled={task.status === 'DONE'}
-            aria-label="Move right"
-          >
-            <ArrowRight className="w-4 h-4" />
-          </Button>
+          <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => onMove(task, 'left')}
+                disabled={task.status === 'TODO'}
+                aria-label="Move left"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Move left</TooltipContent>
+          </Tooltip>
+          <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => onMove(task, 'right')}
+                disabled={task.status === 'DONE'}
+                aria-label="Move right"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Move right</TooltipContent>
+          </Tooltip>
         </div>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-sky-500"
-            onClick={() => onStartWork(task)}
-            aria-label="Start working"
-          >
-            <Play className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => onOpen(task)}
-            aria-label="Edit task"
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </Button>
+          <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-sky-500"
+                onClick={() => onStartWork(task)}
+                aria-label="Start working"
+              >
+                <Play className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Start working</TooltipContent>
+          </Tooltip>
+          <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => onOpen(task)}
+                aria-label="Edit task"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Edit task</TooltipContent>
+          </Tooltip>
         </div>
       </div>
     </div>
@@ -973,11 +999,16 @@ function TaskDetailDialog({
                       </p>
                     </div>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" aria-label="Move time entry">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
+                      <Tooltip delayDuration={300}>
+                        <DropdownMenuTrigger asChild>
+                          <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" aria-label="Move time entry">
+                              <MoreHorizontal className="w-4 h-4" />
+                            </Button>
+                          </TooltipTrigger>
+                        </DropdownMenuTrigger>
+                        <TooltipContent side="bottom">Move time entry</TooltipContent>
+                      </Tooltip>
                       <DropdownMenuContent align="end" className="max-h-64 overflow-y-auto">
                         <DropdownMenuItem onClick={() => onMoveEntry(entry)}>
                           Move to another task
