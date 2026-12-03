@@ -20,6 +20,19 @@ export function getUserTimeZone(userTimeZone?: string | null): string {
   return userTimeZone || DEFAULT_TIMEZONE
 }
 
+// Cache for Intl.DateTimeFormat to improve performance
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
+
+function getCachedDateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const cacheKey = `${locale}-${JSON.stringify(options)}`
+  let formatter = dateTimeFormatCache.get(cacheKey)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options)
+    dateTimeFormatCache.set(cacheKey, formatter)
+  }
+  return formatter
+}
+
 /**
  * Convert a UTC ISO string to a datetime-local input value in the user's timezone.
  * Returns empty string if no date is provided.
